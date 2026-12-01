@@ -5,7 +5,10 @@ export class Telemetry implements Disposable {
     constructor(private readonly client?: TelemetryClient) {}
 
     public trackActivation<T>(activate: () => Promise<T>): Promise<T> {
-        return this.client?.track('activate', activate) ?? activate();
+        if (this.client) {
+            return this.client.track('activate', activate);
+        }
+        return activate();
     }
 
     public async dispose(): Promise<void> {
