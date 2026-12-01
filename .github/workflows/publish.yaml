@@ -21,6 +21,10 @@ concurrency:
 
 jobs:
     ci:
+        # The caller must allow the coverage permission declared in ci.yaml, even when the upload is skipped.
+        permissions:
+            contents: read
+            code-quality: write
         uses: ./.github/workflows/ci.yaml
 
     prepare-version:
