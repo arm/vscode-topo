@@ -6,7 +6,7 @@ import { HealthCheckTreeItem } from '../views/treeItems/healthCheckTreeItem';
 import { HealthTreeItem } from '../views/treeItems/healthTreeItem';
 import { TargetHealthCheck } from '../services/topoCliSchema';
 import { TargetModel } from '../models/targetModel';
-import { refreshSelectedTargetHealth } from '../commandIds';
+import { refreshTargetData } from '../commandIds';
 import { runTask } from '../util/task';
 import type { TaskFactory } from '../tasks/taskFactory';
 
@@ -124,7 +124,7 @@ describe('FixIssue', () => {
         );
         expect(mockRunTask).toHaveBeenCalledWith(task);
         expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
-            refreshSelectedTargetHealth,
+            refreshTargetData,
         );
     });
 
@@ -140,7 +140,7 @@ describe('FixIssue', () => {
 
         expect(mockRunTask).not.toHaveBeenCalled();
         expect(vscode.commands.executeCommand).not.toHaveBeenCalledWith(
-            refreshSelectedTargetHealth,
+            refreshTargetData,
         );
     });
 
@@ -155,7 +155,7 @@ describe('FixIssue', () => {
 
         expect(mockRunTask).toHaveBeenCalledOnce();
         expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
-            refreshSelectedTargetHealth,
+            refreshTargetData,
         );
     });
 
@@ -172,7 +172,7 @@ describe('FixIssue', () => {
 
         expect(mockRunTask).not.toHaveBeenCalled();
         expect(vscode.commands.executeCommand).not.toHaveBeenCalledWith(
-            refreshSelectedTargetHealth,
+            refreshTargetData,
         );
     });
 
@@ -210,7 +210,7 @@ describe('FixIssue', () => {
         );
         expect(mockRunTask).toHaveBeenCalledWith(task);
         expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
-            refreshSelectedTargetHealth,
+            refreshTargetData,
         );
     });
 
@@ -264,7 +264,7 @@ describe('FixIssue', () => {
         );
         expect(mockRunTask).toHaveBeenCalledWith(task);
         expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
-            refreshSelectedTargetHealth,
+            refreshTargetData,
         );
     });
 
@@ -300,7 +300,7 @@ describe('FixIssue', () => {
         );
         expect(mockRunTask).toHaveBeenCalledTimes(2);
         expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
-            refreshSelectedTargetHealth,
+            refreshTargetData,
         );
     });
 
@@ -364,7 +364,7 @@ describe('FixIssue', () => {
 
         expect(mockRunTask).not.toHaveBeenCalled();
         expect(vscode.commands.executeCommand).toHaveBeenCalledWith(
-            refreshSelectedTargetHealth,
+            refreshTargetData,
         );
     });
 
@@ -381,7 +381,7 @@ describe('FixIssue', () => {
         expect(vscode.window.showQuickPick).not.toHaveBeenCalled();
         expect(mockRunTask).not.toHaveBeenCalled();
         expect(vscode.commands.executeCommand).not.toHaveBeenCalledWith(
-            refreshSelectedTargetHealth,
+            refreshTargetData,
         );
     });
 

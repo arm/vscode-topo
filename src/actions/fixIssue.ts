@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { refreshSelectedTargetHealth } from '../commandIds';
+import { refreshTargetData } from '../commandIds';
 import { HealthCheckTreeItem } from '../views/treeItems/healthCheckTreeItem';
 import { HealthTreeItem } from '../views/treeItems/healthTreeItem';
 import { showAndLogError } from '../util/showAndLog';
@@ -44,7 +44,7 @@ export class FixIssue {
             );
         }
 
-        await vscode.commands.executeCommand(refreshSelectedTargetHealth);
+        await vscode.commands.executeCommand(refreshTargetData);
     }
 
     private async fixIssueFromTreeItem(
