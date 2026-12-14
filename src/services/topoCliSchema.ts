@@ -15,7 +15,9 @@ import type { DeepReadonly } from '../util/types';
 
 const trimmedStringSchema = trimmed(string());
 
-const projectCompatibilitySchema = trimmed(enums(['supported', 'unsupported']));
+const projectCompatibilitySchema = trimmed(
+    enums(['supported', 'unsupported', 'error']),
+);
 
 export const projectSchema = type({
     name: trimmedStringSchema,

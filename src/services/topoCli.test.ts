@@ -109,7 +109,7 @@ describe('TopoCli', () => {
         });
     });
 
-    it('listProjects parses JSON output', async () => {
+    it('listProjects returns the catalog even when a project requirement fails to evaluate', async () => {
         const list: ProjectDescription[] = [
             {
                 name: 'p',
@@ -118,6 +118,14 @@ describe('TopoCli', () => {
                 description: 'project description',
                 ref: 'r',
                 compatibility: 'supported',
+            },
+            {
+                name: 'project with a requirement error',
+                url: 'https://example.com/project',
+                features: null,
+                description: 'Project with a target requirement',
+                ref: 'main',
+                compatibility: 'error',
             },
         ];
         execFileMock.mockResolvedValue({
