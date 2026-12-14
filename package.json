@@ -19,14 +19,14 @@
     ],
     "main": "./dist/extension.js",
     "topo": {
-        "version": "14.5.0",
+        "version": "14.6.0",
         "sha256": {
-            "win32-x64": "997f48d47c014acbf6f46c17d0b7597a3d8e9bf348ef8b4a021e2ca1c4457622",
-            "win32-arm64": "ff6209be9658c2c5e5d88820ca2ac2ff3b9130fb4d811b697764624d891276d0",
-            "linux-x64": "cf1cbae3230cd22691cb14e35f2baa30993eb1f5ef9d3ad506fa117154906006",
-            "linux-arm64": "44a33eeafc07748c7567cdf247669b95e32bb0c53116357a26fce12e75ecb969",
-            "darwin-x64": "0f10c33c88ff5b47ff3d8c382b7a10f624040fde9669024a656851d6630e81dd",
-            "darwin-arm64": "e2e3636e5ca5f78bf968fcc05d27b920da78c6a4edc31abc12ea1c28ac324093"
+            "win32-x64": "02f5470e7b2823e54e2c2030df4a4a084080a571fab14e16dd1a5096fc22fa9c",
+            "win32-arm64": "c25ed323755463885dde99c5b9a207680235b686c4afaae8a7c29e3322568aa8",
+            "linux-x64": "ab51e8b2f878f5c0a7f91fcb8b052ef41b253bb24e5c652217111485bab51592",
+            "linux-arm64": "d6a1dbb685804037577172e70269a3f3dcfb1ea174777c0aa615975559b13a16",
+            "darwin-x64": "70f2abbb5b98ccaa12dd028ec42d25292ba5e1ee5ec912ace21354fb3701ac4e",
+            "darwin-arm64": "4f011eba4b1651de3989a7566d5867ef0b853741790c20425cd724eef4e321a5"
         }
     },
     "contributes": {
