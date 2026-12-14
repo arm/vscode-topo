@@ -685,7 +685,7 @@
         "@vscode/extension-telemetry": "^1.5.2",
         "lodash.debounce": "^4.0.8",
         "skills": "1.9.1",
-        "ssh-config": "^5.3.0",
+        "ssh-config": "^5.3.2",
         "superstruct": "^2.0.2"
     },
     "repository": {
