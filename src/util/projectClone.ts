@@ -93,6 +93,10 @@ export const promptForRemoteCloneSource = async (
             }
             projectItems = projects.map((project) => ({
                 label: `$(repo) ${project.name}`,
+                description:
+                    project.compatibility === 'error'
+                        ? '$(warning) Could not verify target compatibility'
+                        : undefined,
                 detail: getFirstSentence(project.description),
                 url: `${project.url}#${project.ref}`,
             }));
