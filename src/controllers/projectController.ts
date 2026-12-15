@@ -83,7 +83,7 @@ export class ProjectController implements vscode.Disposable {
                 void this.refreshProjectContainersCommandHandler();
             }),
             vscode.tasks.onDidEndTaskProcess((event) => {
-                this.refreshProjectContainersWhenTaskEnds(event);
+                void this.refreshProjectContainersWhenTaskEnds(event);
             }),
         );
     }
@@ -143,16 +143,16 @@ export class ProjectController implements vscode.Disposable {
         this.model.clearProjectContainers();
     }
 
-    private refreshProjectContainersWhenTaskEnds(
+    private async refreshProjectContainersWhenTaskEnds(
         event: vscode.TaskProcessEndEvent,
-    ): void {
+    ): Promise<void> {
         const { command, type } = event.execution.task.definition;
         const containersChanged =
             type === TOPO_TASK_TYPE &&
             (command === TaskCommand.Deploy || command === TaskCommand.Stop);
 
         if (containersChanged) {
-            void this.refreshProjectContainersCommandHandler();
+            await this.refreshProjectContainersCommandHandler();
         }
     }
 
