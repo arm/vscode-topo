@@ -103,4 +103,14 @@ describe('ProjectModel', () => {
 
         expect(onChanged).toHaveBeenCalledTimes(1);
     });
+
+    it('notifies listeners when a project is deployed', () => {
+        const model = new ProjectModel();
+        const onProjectDeployed = vi.fn();
+        model.onProjectDeployed(onProjectDeployed);
+
+        model.notifyProjectDeployed(projects[0]);
+
+        expect(onProjectDeployed).toHaveBeenCalledWith(projects[0]);
+    });
 });

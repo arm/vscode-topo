@@ -18,6 +18,11 @@ export class ProjectModel implements vscode.Disposable {
     public readonly onProjectContainersChanged: vscode.Event<void> =
         this._onProjectContainersChanged.event;
 
+    private _onProjectDeployed: vscode.EventEmitter<ProjectMetadata> =
+        new vscode.EventEmitter<ProjectMetadata>();
+    public readonly onProjectDeployed: vscode.Event<ProjectMetadata> =
+        this._onProjectDeployed.event;
+
     private _projects: Loadable<ProjectMetadata[]> = unloaded();
     private _projectContainers = new Map<string, Loadable<ContainerItem[]>>();
 
@@ -55,6 +60,10 @@ export class ProjectModel implements vscode.Disposable {
         this._onProjectContainersChanged.fire();
     }
 
+    public notifyProjectDeployed(project: ProjectMetadata): void {
+        this._onProjectDeployed.fire(project);
+    }
+
     public get projects(): Loadable<ProjectMetadata[]> {
         return this._projects;
     }
@@ -62,5 +71,6 @@ export class ProjectModel implements vscode.Disposable {
     public dispose(): void {
         this._onProjectsChanged.dispose();
         this._onProjectContainersChanged.dispose();
+        this._onProjectDeployed.dispose();
     }
 }
