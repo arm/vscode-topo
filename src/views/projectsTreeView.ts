@@ -47,6 +47,14 @@ export class ProjectsTreeView
             this.model.onProjectContainersChanged(() => {
                 this._onDidChangeTreeData.fire(undefined);
             }),
+            this.model.onProjectDeployed((project) => {
+                const projectItem = this.createProjectTreeItem(project);
+                void treeView.reveal(projectItem, {
+                    expand: true,
+                    focus: false,
+                    select: false,
+                });
+            }),
         );
     }
 
@@ -70,6 +78,10 @@ export class ProjectsTreeView
         return element;
     }
 
+    public getParent(): undefined {
+        return undefined;
+    }
+
     private getRootChildren(): vscode.TreeItem[] {
         const projects = this.model.projects;
         if (projects.status === 'errored') {
@@ -86,10 +98,18 @@ export class ProjectsTreeView
 
         const showWorkspaceName =
             (vscode.workspace.workspaceFolders?.length ?? 0) > 1;
-        return projects.data.map((project) => {
-            const containers = this.model.getProjectContainers(project);
-            return new ProjectTreeItem(project, showWorkspaceName, containers);
-        });
+        return projects.data.map((project) =>
+            this.createProjectTreeItem(project, showWorkspaceName),
+        );
+    }
+
+    private createProjectTreeItem(
+        project: ProjectMetadata,
+        showWorkspaceName = (vscode.workspace.workspaceFolders?.length ?? 0) >
+            1,
+    ): ProjectTreeItem {
+        const containers = this.model.getProjectContainers(project);
+        return new ProjectTreeItem(project, showWorkspaceName, containers);
     }
 
     public dispose(): void {

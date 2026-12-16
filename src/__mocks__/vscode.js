@@ -173,6 +173,7 @@ const window = {
     createTreeView: vi.fn(() => ({
         onDidExpandElement: new EventEmitter().event,
         onDidCollapseElement: new EventEmitter().event,
+        reveal: vi.fn(),
         dispose: vi.fn(),
     })),
     state: { focused: true },

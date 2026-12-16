@@ -91,6 +91,27 @@ describe('ProjectsTreeView', () => {
         expect(provider.getChildren(replicas[0])).toEqual([]);
     });
 
+    it('expands a successfully deployed project', () => {
+        const model = new ProjectModel();
+        model.setProjects(loaded([project]));
+        model.setProjectContainers(project, loaded([container]));
+        new ProjectsTreeView(model);
+        const treeView = vi
+            .mocked(vscode.window.createTreeView)
+            .mock.results.at(-1)?.value;
+
+        model.notifyProjectDeployed(project);
+
+        expect(treeView.reveal).toHaveBeenCalledWith(
+            expect.objectContaining({ composeFileUri: project.composeFileUri }),
+            {
+                expand: true,
+                focus: false,
+                select: false,
+            },
+        );
+    });
+
     it('shows an error item when project loading fails', () => {
         const model = new ProjectModel();
         const projects = errored(new Error('scan failed'));
