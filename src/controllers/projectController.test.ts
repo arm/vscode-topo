@@ -240,6 +240,89 @@ describe('ProjectController', () => {
         },
     );
 
+    it('notifies when a project is deployed successfully to the selected target', async () => {
+        const targetModel = new TargetModel();
+        targetModel.setSelected(target);
+        const model = new ProjectModel();
+        model.setProjects(loaded(projects));
+        const onProjectDeployed = vi.fn();
+        model.onProjectDeployed(onProjectDeployed);
+        const controller = new ProjectController(
+            model,
+            mock<TopoCli>(),
+            targetModel,
+        );
+        vi.spyOn(
+            controller,
+            'refreshProjectContainersCommandHandler',
+        ).mockResolvedValue();
+
+        endTask({
+            type: TOPO_TASK_TYPE,
+            command: TaskCommand.Deploy,
+            args: ['--file', 'compose.yaml', '--target', target],
+            options: { cwd: projects[0].uri.fsPath },
+        });
+
+        await vi.waitFor(() => {
+            expect(onProjectDeployed).toHaveBeenCalledWith(projects[0]);
+        });
+    });
+
+    it.each([
+        {
+            scenario: 'deployment fails',
+            command: TaskCommand.Deploy,
+            exitCode: 1,
+            taskTarget: target,
+        },
+        {
+            scenario: 'task stops a project',
+            command: TaskCommand.Stop,
+            exitCode: 0,
+            taskTarget: target,
+        },
+        {
+            scenario: 'deployment targets a different device',
+            command: TaskCommand.Deploy,
+            exitCode: 0,
+            taskTarget: 'other.local',
+        },
+    ])(
+        'does not notify that a project was deployed when $scenario',
+        async ({ command, exitCode, taskTarget }) => {
+            const targetModel = new TargetModel();
+            targetModel.setSelected(target);
+            const model = new ProjectModel();
+            model.setProjects(loaded(projects));
+            const onProjectDeployed = vi.fn();
+            model.onProjectDeployed(onProjectDeployed);
+            const controller = new ProjectController(
+                model,
+                mock<TopoCli>(),
+                targetModel,
+            );
+            const refresh = vi
+                .spyOn(controller, 'refreshProjectContainersCommandHandler')
+                .mockResolvedValue();
+
+            endTask(
+                {
+                    type: TOPO_TASK_TYPE,
+                    command,
+                    args: ['--file', 'compose.yaml', '--target', taskTarget],
+                    options: { cwd: projects[0].uri.fsPath },
+                },
+                exitCode,
+            );
+
+            await vi.waitFor(() => {
+                expect(refresh).toHaveBeenCalledOnce();
+            });
+            expect(onProjectDeployed).not.toHaveBeenCalled();
+        },
+    );
+
     it.each([
         {
             type: 'shell',

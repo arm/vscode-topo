@@ -11,8 +11,7 @@ import { ContainerItem } from '../util/types';
 import { TargetModel } from '../models/targetModel';
 import { showAndLogError } from '../util/showAndLog';
 import { isProjectComposePathDeleted } from '../util/isProjectComposePathDeleted';
-import { TOPO_TASK_TYPE } from '../manifest';
-import { TaskCommand } from '../tasks/taskFactory';
+import { resolveTaskDefinition, TaskCommand } from '../tasks/taskFactory';
 import { isTargetConnected } from '../util/assertTargetReady';
 
 async function loadContainers(
@@ -146,13 +145,47 @@ export class ProjectController implements vscode.Disposable {
     private async refreshProjectContainersWhenTaskEnds(
         event: vscode.TaskProcessEndEvent,
     ): Promise<void> {
-        const { command, type } = event.execution.task.definition;
-        const containersChanged =
-            type === TOPO_TASK_TYPE &&
-            (command === TaskCommand.Deploy || command === TaskCommand.Stop);
+        const definition = resolveTaskDefinition(
+            event.execution.task.definition,
+        );
+        if (
+            !definition ||
+            (definition.command !== TaskCommand.Deploy &&
+                definition.command !== TaskCommand.Stop)
+        ) {
+            return;
+        }
 
-        if (containersChanged) {
-            await this.refreshProjectContainersCommandHandler();
+        await this.refreshProjectContainersCommandHandler();
+
+        if (definition.command !== TaskCommand.Deploy || event.exitCode !== 0) {
+            return;
+        }
+
+        const projects = this.model.projects;
+        if (projects.status !== 'loaded') {
+            return;
+        }
+
+        const targetArgumentIndex = definition.args.indexOf('--target');
+        if (targetArgumentIndex === -1) {
+            return;
+        }
+        const deployedTarget = definition.args[targetArgumentIndex + 1];
+        if (deployedTarget !== this.targetModel.selected) {
+            return;
+        }
+
+        const workingDirectory = definition.options?.cwd;
+        if (!workingDirectory) {
+            return;
+        }
+
+        const deployedProject = projects.data.find(
+            (project) => project.uri.fsPath === workingDirectory,
+        );
+        if (deployedProject) {
+            this.model.notifyProjectDeployed(deployedProject);
         }
     }
 
