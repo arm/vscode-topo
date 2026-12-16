@@ -28,9 +28,12 @@ const container: ContainerItem = {
 };
 
 describe('ProjectTreeItem', () => {
-    it('marks projects with containers', () => {
+    it('makes projects with containers collapsed by default', () => {
         const item = new ProjectTreeItem(project, false, loaded([container]));
 
+        expect(item.collapsibleState).toBe(
+            vscode.TreeItemCollapsibleState.Collapsed,
+        );
         expect(item.contextValue).toBe('Project HasContainers');
     });
 

@@ -27,7 +27,7 @@ function getCollapsibleState(
 ): vscode.TreeItemCollapsibleState {
     if (containers.status === 'loaded') {
         return containers.data.length > 0
-            ? vscode.TreeItemCollapsibleState.Expanded
+            ? vscode.TreeItemCollapsibleState.Collapsed
             : vscode.TreeItemCollapsibleState.None;
     }
 
