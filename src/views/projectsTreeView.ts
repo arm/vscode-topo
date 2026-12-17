@@ -9,6 +9,7 @@ import { Loadable } from '../util/loadable';
 import { ProjectMetadata } from '../util/project';
 import { ProcessingDomainTreeItem } from './treeItems/processingDomainTreeItem';
 import { ServiceTreeItem } from './treeItems/serviceTreeItem';
+import { ContainerItem } from '../util/types';
 
 function syncProjectCountContext(projects: Loadable<ProjectMetadata[]>): void {
     const count =
@@ -26,6 +27,7 @@ export class ProjectsTreeView
     public static readonly viewId = `${PACKAGE_NAME}.projects`;
 
     private readonly disposables = new DisposableCollector();
+    private readonly projectContainerCounts = new Map<string, number>();
 
     private _onDidChangeTreeData = new vscode.EventEmitter<undefined>();
     public readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
@@ -86,10 +88,44 @@ export class ProjectsTreeView
 
         const showWorkspaceName =
             (vscode.workspace.workspaceFolders?.length ?? 0) > 1;
-        return projects.data.map((project) => {
-            const containers = this.model.getProjectContainers(project);
-            return new ProjectTreeItem(project, showWorkspaceName, containers);
-        });
+        return projects.data.map((project) =>
+            this.createProjectTreeItem(project, showWorkspaceName),
+        );
+    }
+
+    private createProjectTreeItem(
+        project: ProjectMetadata,
+        showWorkspaceName: boolean,
+    ): ProjectTreeItem {
+        const containers = this.model.getProjectContainers(project);
+        const projectItem = new ProjectTreeItem(
+            project,
+            showWorkspaceName,
+            containers,
+        );
+
+        if (this.projectGainedContainers(project, containers)) {
+            projectItem.collapsibleState =
+                vscode.TreeItemCollapsibleState.Expanded;
+        }
+
+        return projectItem;
+    }
+
+    private projectGainedContainers(
+        project: ProjectMetadata,
+        containers: Loadable<ContainerItem[]>,
+    ): boolean {
+        const projectKey = project.composeFileUri.fsPath;
+        const previousCount = this.projectContainerCounts.get(projectKey);
+        if (containers.status !== 'loaded') {
+            this.projectContainerCounts.delete(projectKey);
+            return false;
+        }
+
+        const currentCount = containers.data.length;
+        this.projectContainerCounts.set(projectKey, currentCount);
+        return previousCount === 0 && currentCount > 0;
     }
 
     public dispose(): void {
