@@ -27,7 +27,7 @@ function getCollapsibleState(
 ): vscode.TreeItemCollapsibleState {
     if (containers.status === 'loaded') {
         return containers.data.length > 0
-            ? vscode.TreeItemCollapsibleState.Expanded
+            ? vscode.TreeItemCollapsibleState.Collapsed
             : vscode.TreeItemCollapsibleState.None;
     }
 
@@ -47,6 +47,7 @@ export class ProjectTreeItem extends vscode.TreeItem {
         public readonly containers: Loadable<ContainerItem[]>,
     ) {
         super(project.name, getCollapsibleState(containers));
+        this.id = project.composeFileUri.fsPath;
         this.composeFileUri = project.composeFileUri;
         this.tooltip = project.uri.fsPath;
         this.description = showWorkspaceName
