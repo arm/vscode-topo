@@ -31,6 +31,7 @@ describe('Deploy', () => {
     );
     const composeFile = composeFileUri.fsPath;
     const target = 'topo.local';
+    const baseArgs = ['--file', 'compose.yaml', '--target', target];
     const task = new vscode.Task(
         { type: TOPO_TASK_TYPE },
         vscode.TaskScope.Workspace,
@@ -56,10 +57,7 @@ describe('Deploy', () => {
     let config: MockProxy<Config>;
     let taskFactory: MockProxy<TaskFactory>;
 
-    function expectDeployTask(
-        composeFile: string,
-        args = ['--file', 'compose.yaml', '--target', target],
-    ): void {
+    function expectDeployTask(composeFile: string, args = baseArgs): void {
         expect(taskFactory.createTask).toHaveBeenCalledWith(
             `Deploy ${composeFile} to ${target}`,
             {
@@ -206,30 +204,26 @@ describe('Deploy', () => {
     it.each([
         {
             name: 'registry port and force-recreate',
-            deploySettings: { port: 5000, forceRecreate: true },
-            expectedArgs: [
-                '--file',
-                'compose.yaml',
-                '--target',
-                target,
-                '--registry-port',
-                '5000',
-                '--force-recreate',
-            ],
+            deploySettings: { registryPort: 5000, forceRecreate: true },
+            expectedArgs: ['--registry-port', '5000', '--force-recreate'],
         },
         {
             name: 'no-recreate',
             deploySettings: { noRecreate: true },
-            expectedArgs: [
-                '--file',
-                'compose.yaml',
-                '--target',
-                target,
-                '--no-recreate',
-            ],
+            expectedArgs: ['--no-recreate'],
+        },
+        {
+            name: 'no-registry',
+            deploySettings: { noRegistry: true, registryPort: 5000 },
+            expectedArgs: ['--no-registry'],
+        },
+        {
+            name: 'skip-project-checks',
+            deploySettings: { skipProjectChecks: true },
+            expectedArgs: ['--skip-project-checks'],
         },
     ])(
-        'passes configured $name options from the command handler',
+        'passes $name to the deploy task',
         async ({ deploySettings, expectedArgs }) => {
             config.getTargetSettings.mockReturnValueOnce({
                 deploy: deploySettings,
@@ -237,7 +231,7 @@ describe('Deploy', () => {
 
             await deployAction.deployContextCommandHandler(composeFileUri);
 
-            expectDeployTask(composeFile, expectedArgs);
+            expectDeployTask(composeFile, [...baseArgs, ...expectedArgs]);
         },
     );
 

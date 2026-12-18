@@ -205,14 +205,19 @@ const createDeployArgs = (
     deployOptions: DeployOptions,
 ): string[] => {
     const args = ['--file', COMPOSE_FILE_NAME, '--target', target];
-    if (deployOptions.port !== undefined) {
-        args.push('--registry-port', String(deployOptions.port));
+    if (deployOptions.noRegistry) {
+        args.push('--no-registry');
+    } else if (deployOptions.registryPort !== undefined) {
+        args.push('--registry-port', String(deployOptions.registryPort));
     }
     if (deployOptions.forceRecreate) {
         args.push('--force-recreate');
     }
     if (deployOptions.noRecreate) {
         args.push('--no-recreate');
+    }
+    if (deployOptions.skipProjectChecks) {
+        args.push('--skip-project-checks');
     }
     return args;
 };
