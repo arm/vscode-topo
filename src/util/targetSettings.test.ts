@@ -42,16 +42,18 @@ describe('resolveSettingsForTarget', () => {
     it('returns validated deploy settings for the selected target', () => {
         const targetSettings: TargetSettings = {
             deploy: {
-                port: 5003,
+                registryPort: 5003,
+                noRegistry: true,
                 forceRecreate: true,
                 noRecreate: false,
+                skipProjectChecks: true,
             },
         };
         const settings = resolveSettingsForTarget(target, {
             [target]: targetSettings,
             ['other.local']: {
                 deploy: {
-                    port: '5004',
+                    registryPort: '5004',
                     forceRecreate: 'yes',
                 },
             },
@@ -80,16 +82,16 @@ describe('resolveSettingsForTarget', () => {
         );
     });
 
-    it('throws when deploy port is invalid', () => {
+    it('throws when the registry port is invalid', () => {
         expectInvalidTargetSettings(
             {
                 [target]: {
                     deploy: {
-                        port: 65536,
+                        registryPort: 65536,
                     },
                 },
             },
-            'At path: topo.local.deploy.port -- Expected a integer less than or equal to 65535 but received `65536`',
+            'At path: topo.local.deploy.registryPort -- Expected a integer less than or equal to 65535 but received `65536`',
         );
     });
 
@@ -140,7 +142,7 @@ describe('resolveSettingsForTarget', () => {
                     },
                 },
             },
-            'At path: topo.local.deploy.unknownField -- Expected one of `"port","forceRecreate","noRecreate"`, but received: "unknownField"',
+            'At path: topo.local.deploy.unknownField -- Expected one of `"registryPort","noRegistry","forceRecreate","noRecreate","skipProjectChecks"`, but received: "unknownField"',
         );
     });
 });

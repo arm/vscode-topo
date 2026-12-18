@@ -27,9 +27,11 @@ function withEnumeratedKeys<T, S extends object>(
 const deployOptionsSchema = refine(
     withEnumeratedKeys(
         type({
-            port: optional(max(min(integer(), 1), 65_535)),
+            registryPort: optional(max(min(integer(), 1), 65_535)),
+            noRegistry: optional(boolean()),
             forceRecreate: optional(boolean()),
             noRecreate: optional(boolean()),
+            skipProjectChecks: optional(boolean()),
         }),
     ),
     'recreateOptions',

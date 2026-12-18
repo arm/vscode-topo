@@ -609,7 +609,7 @@
                     "topo.targetSettings": {
                         "type": "object",
                         "default": {},
-                        "markdownDescription": "Per-target settings. Add target names as keys, then use `deploy` to configure deploy options for that target. Example: `{ \"root@192.0.2.1\": { \"deploy\": { \"port\": 5000, \"forceRecreate\": true } } }`.",
+                        "markdownDescription": "Use target names as keys and set deploy options under `deploy`, for example `{ \"root@192.0.2.1\": { \"deploy\": { \"registryPort\": 5000, \"forceRecreate\": true } } }`.",
                         "additionalProperties": {
                             "type": "object",
                             "additionalProperties": false,
@@ -618,14 +618,19 @@
                                 "deploy": {
                                     "type": "object",
                                     "default": {},
-                                    "markdownDescription": "Deploy settings for this target. Example: `{ \"port\": 5000, \"forceRecreate\": true }`. Use either `forceRecreate` or `noRecreate`, not both.",
+                                    "markdownDescription": "Deploy settings for this target, for example `{ \"registryPort\": 5000, \"forceRecreate\": true }`. Only one of `forceRecreate` and `noRecreate` can be true.",
                                     "additionalProperties": false,
                                     "properties": {
-                                        "port": {
+                                        "registryPort": {
                                             "type": "integer",
                                             "minimum": 1,
                                             "maximum": 65535,
                                             "markdownDescription": "Registry port to use when deploying to the target. Use `1`-`65535`, for example `5000`. Omit this setting to use the default port."
+                                        },
+                                        "noRegistry": {
+                                            "type": "boolean",
+                                            "default": false,
+                                            "markdownDescription": "Transfers full images without a registry (`--no-registry`). Ignores `registryPort` when enabled."
                                         },
                                         "forceRecreate": {
                                             "type": "boolean",
@@ -636,6 +641,11 @@
                                             "type": "boolean",
                                             "default": false,
                                             "markdownDescription": "Keeps existing containers instead of recreating them. Do not use with `forceRecreate`."
+                                        },
+                                        "skipProjectChecks": {
+                                            "type": "boolean",
+                                            "default": false,
+                                            "markdownDescription": "Skips project compatibility checks for the target platform (`--skip-project-checks`)."
                                         }
                                     }
                                 }
