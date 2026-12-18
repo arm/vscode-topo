@@ -9,7 +9,7 @@ import { Loadable } from '../util/loadable';
 import { ProjectMetadata } from '../util/project';
 import { ProcessingDomainTreeItem } from './treeItems/processingDomainTreeItem';
 import { ServiceTreeItem } from './treeItems/serviceTreeItem';
-import { ContainerItem } from '../util/types';
+import { logError } from '../util/showAndLog';
 
 function syncProjectCountContext(projects: Loadable<ProjectMetadata[]>): void {
     const count =
@@ -28,25 +28,30 @@ export class ProjectsTreeView
 
     private readonly disposables = new DisposableCollector();
     private readonly projectContainerCounts = new Map<string, number>();
+    private readonly projectsPendingExpansion = new Set<string>();
+    private readonly treeView: vscode.TreeView<vscode.TreeItem>;
 
     private _onDidChangeTreeData = new vscode.EventEmitter<undefined>();
     public readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 
     constructor(private readonly model: ProjectModel) {
-        const treeView = vscode.window.createTreeView(ProjectsTreeView.viewId, {
+        this.treeView = vscode.window.createTreeView(ProjectsTreeView.viewId, {
             treeDataProvider: this,
             showCollapseAll: false,
         });
         syncProjectCountContext(this.model.projects);
+        this.updateProjectContainerCounts();
 
         this.disposables.collect(
-            treeView,
+            this.treeView,
             this._onDidChangeTreeData,
             this.model.onProjectsChanged(() => {
                 syncProjectCountContext(this.model.projects);
+                this.updateProjectContainerCounts();
                 this._onDidChangeTreeData.fire(undefined);
             }),
             this.model.onProjectContainersChanged(() => {
+                this.updateProjectContainerCounts();
                 this._onDidChangeTreeData.fire(undefined);
             }),
         );
@@ -70,6 +75,10 @@ export class ProjectsTreeView
 
     public getTreeItem(element: vscode.TreeItem): vscode.TreeItem {
         return element;
+    }
+
+    public getParent(): undefined {
+        return undefined;
     }
 
     private getRootChildren(): vscode.TreeItem[] {
@@ -104,28 +113,62 @@ export class ProjectsTreeView
             containers,
         );
 
-        if (this.projectGainedContainers(project, containers)) {
-            projectItem.collapsibleState =
-                vscode.TreeItemCollapsibleState.Expanded;
+        if (
+            this.projectsPendingExpansion.delete(project.composeFileUri.fsPath)
+        ) {
+            setTimeout(() => {
+                void this.treeView
+                    .reveal(projectItem, {
+                        expand: true,
+                        select: false,
+                        focus: false,
+                    })
+                    .then(undefined, (error: unknown) => {
+                        logError('Failed to expand project', error);
+                    });
+            });
         }
 
         return projectItem;
     }
 
-    private projectGainedContainers(
-        project: ProjectMetadata,
-        containers: Loadable<ContainerItem[]>,
-    ): boolean {
-        const projectKey = project.composeFileUri.fsPath;
-        const previousCount = this.projectContainerCounts.get(projectKey);
-        if (containers.status !== 'loaded') {
-            this.projectContainerCounts.delete(projectKey);
-            return false;
+    private updateProjectContainerCounts(): void {
+        const projects = this.model.projects;
+        if (projects.status !== 'loaded') {
+            this.projectContainerCounts.clear();
+            this.projectsPendingExpansion.clear();
+            return;
         }
 
-        const currentCount = containers.data.length;
-        this.projectContainerCounts.set(projectKey, currentCount);
-        return previousCount === 0 && currentCount > 0;
+        const currentProjectKeys = new Set<string>();
+        for (const project of projects.data) {
+            const projectKey = project.composeFileUri.fsPath;
+            currentProjectKeys.add(projectKey);
+
+            const containers = this.model.getProjectContainers(project);
+            if (containers.status !== 'loaded') {
+                this.projectContainerCounts.delete(projectKey);
+                this.projectsPendingExpansion.delete(projectKey);
+                continue;
+            }
+
+            const previousCount = this.projectContainerCounts.get(projectKey);
+            const currentCount = containers.data.length;
+            this.projectContainerCounts.set(projectKey, currentCount);
+
+            if (previousCount === 0 && currentCount > 0) {
+                this.projectsPendingExpansion.add(projectKey);
+            } else if (currentCount === 0) {
+                this.projectsPendingExpansion.delete(projectKey);
+            }
+        }
+
+        for (const projectKey of this.projectContainerCounts.keys()) {
+            if (!currentProjectKeys.has(projectKey)) {
+                this.projectContainerCounts.delete(projectKey);
+                this.projectsPendingExpansion.delete(projectKey);
+            }
+        }
     }
 
     public dispose(): void {
