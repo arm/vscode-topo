@@ -156,8 +156,11 @@ describe('project clone utilities', () => {
             },
         ];
 
-        it('returns a selected catalog project', async () => {
-            topoCli.listProjects.mockResolvedValue(projectList);
+        it('warns only on the project whose compatibility check failed and lets it be selected', async () => {
+            topoCli.listProjects.mockResolvedValue([
+                { ...projectList[0], compatibility: 'supported' },
+                { ...projectList[1], compatibility: 'error' },
+            ]);
             const { quickPick, acceptItem } = mockRemoteQuickPick();
 
             const sourcePromise = promptForRemoteCloneSource(
@@ -165,6 +168,10 @@ describe('project clone utilities', () => {
                 'me@example.com',
             );
             await vi.waitFor(() => expect(quickPick.busy).toBe(false));
+            expect(quickPick.items[0].description).toBeUndefined();
+            expect(quickPick.items[1].description).toBe(
+                '$(warning) Could not verify target compatibility',
+            );
             acceptItem(1);
 
             await expect(sourcePromise).resolves.toEqual({

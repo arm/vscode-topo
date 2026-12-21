@@ -5,7 +5,7 @@
     "publisher": "Arm",
     "description": "Compose, configure, and deploy containerized examples for Arm hardware",
     "license": "Apache-2.0",
-    "version": "0.26.0",
+    "version": "0.28.0",
     "engines": {
         "vscode": "^1.109.0",
         "node": "22",
@@ -19,14 +19,14 @@
     ],
     "main": "./dist/extension.js",
     "topo": {
-        "version": "14.5.0",
+        "version": "14.6.0",
         "sha256": {
-            "win32-x64": "997f48d47c014acbf6f46c17d0b7597a3d8e9bf348ef8b4a021e2ca1c4457622",
-            "win32-arm64": "ff6209be9658c2c5e5d88820ca2ac2ff3b9130fb4d811b697764624d891276d0",
-            "linux-x64": "cf1cbae3230cd22691cb14e35f2baa30993eb1f5ef9d3ad506fa117154906006",
-            "linux-arm64": "44a33eeafc07748c7567cdf247669b95e32bb0c53116357a26fce12e75ecb969",
-            "darwin-x64": "0f10c33c88ff5b47ff3d8c382b7a10f624040fde9669024a656851d6630e81dd",
-            "darwin-arm64": "e2e3636e5ca5f78bf968fcc05d27b920da78c6a4edc31abc12ea1c28ac324093"
+            "win32-x64": "02f5470e7b2823e54e2c2030df4a4a084080a571fab14e16dd1a5096fc22fa9c",
+            "win32-arm64": "c25ed323755463885dde99c5b9a207680235b686c4afaae8a7c29e3322568aa8",
+            "linux-x64": "ab51e8b2f878f5c0a7f91fcb8b052ef41b253bb24e5c652217111485bab51592",
+            "linux-arm64": "d6a1dbb685804037577172e70269a3f3dcfb1ea174777c0aa615975559b13a16",
+            "darwin-x64": "70f2abbb5b98ccaa12dd028ec42d25292ba5e1ee5ec912ace21354fb3701ac4e",
+            "darwin-arm64": "4f011eba4b1651de3989a7566d5867ef0b853741790c20425cd724eef4e321a5"
         }
     },
     "contributes": {
@@ -609,7 +609,7 @@
                     "topo.targetSettings": {
                         "type": "object",
                         "default": {},
-                        "markdownDescription": "Per-target settings. Add target names as keys, then use `deploy` to configure deploy options for that target. Example: `{ \"root@192.0.2.1\": { \"deploy\": { \"port\": 5000, \"forceRecreate\": true } } }`.",
+                        "markdownDescription": "Use target names as keys and set deploy options under `deploy`, for example `{ \"root@192.0.2.1\": { \"deploy\": { \"registryPort\": 5000, \"forceRecreate\": true } } }`.",
                         "additionalProperties": {
                             "type": "object",
                             "additionalProperties": false,
@@ -618,14 +618,19 @@
                                 "deploy": {
                                     "type": "object",
                                     "default": {},
-                                    "markdownDescription": "Deploy settings for this target. Example: `{ \"port\": 5000, \"forceRecreate\": true }`. Use either `forceRecreate` or `noRecreate`, not both.",
+                                    "markdownDescription": "Deploy settings for this target, for example `{ \"registryPort\": 5000, \"forceRecreate\": true }`. Only one of `forceRecreate` and `noRecreate` can be true.",
                                     "additionalProperties": false,
                                     "properties": {
-                                        "port": {
+                                        "registryPort": {
                                             "type": "integer",
                                             "minimum": 1,
                                             "maximum": 65535,
                                             "markdownDescription": "Registry port to use when deploying to the target. Use `1`-`65535`, for example `5000`. Omit this setting to use the default port."
+                                        },
+                                        "noRegistry": {
+                                            "type": "boolean",
+                                            "default": false,
+                                            "markdownDescription": "Transfers full images without a registry (`--no-registry`)."
                                         },
                                         "forceRecreate": {
                                             "type": "boolean",
@@ -636,6 +641,11 @@
                                             "type": "boolean",
                                             "default": false,
                                             "markdownDescription": "Keeps existing containers instead of recreating them. Do not use with `forceRecreate`."
+                                        },
+                                        "skipProjectChecks": {
+                                            "type": "boolean",
+                                            "default": false,
+                                            "markdownDescription": "Skips project compatibility checks for the target platform (`--skip-project-checks`)."
                                         }
                                     }
                                 }
@@ -664,28 +674,28 @@
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@types/lodash.debounce": "^4.0.9",
-        "@types/node": "^22.20.5",
+        "@types/node": "^22.20.8",
         "@types/vscode": "^1.101.0",
-        "@typescript-eslint/eslint-plugin": "^8.74.0",
-        "@vitest/coverage-v8": "^5.1.0",
+        "@typescript-eslint/eslint-plugin": "^8.76.0",
+        "@vitest/coverage-v8": "^5.1.2",
         "@vscode/vsce": "^4.1.0",
-        "eslint": "^10.16.0",
+        "eslint": "^10.17.0",
         "extract-zip": "^2.0.1",
-        "globals": "^17.14.0",
-        "prettier": "^3.10.2",
+        "globals": "^17.15.0",
+        "prettier": "^3.10.3",
         "tar": "^8.1.3",
         "typescript": "^6.0.2",
-        "vite": "^8.4.1",
+        "vite": "^8.4.4",
         "vitest": "^5.0.5",
         "vitest-mock-extended": "^6.0.1",
         "vscode-uri": "^3.2.0",
-        "yargs": "^18.2.0"
+        "yargs": "^18.2.1"
     },
     "dependencies": {
         "@vscode/extension-telemetry": "^1.5.2",
         "lodash.debounce": "^4.0.8",
-        "skills": "1.9.1",
-        "ssh-config": "^5.3.0",
+        "skills": "1.11.0",
+        "ssh-config": "^5.3.2",
         "superstruct": "^2.0.2"
     },
     "repository": {

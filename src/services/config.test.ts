@@ -30,7 +30,7 @@ describe('Config', () => {
 
     it('returns settings for the requested target', () => {
         const targetSettings: TargetSettings = {
-            deploy: { port: 5000 },
+            deploy: { registryPort: 5000 },
         };
         getConfigurationMock.mockReturnValue({
             'topo.local': targetSettings,
