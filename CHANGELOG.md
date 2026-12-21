@@ -14,6 +14,21 @@ All notable changes to the "vscode-topo" extension will be documented in this fi
 
 
 
+
+## 0.28.0
+
+<!-- Release notes generated using configuration in .github/release.yml at 5930638721f2bc594c82086f4e72b4554403b171 -->
+
+## What's Changed
+### Features and Enhancements
+* feat: bump topo CLI to v 14.5.0 (#533)
+* feat: bump topo CLI to v 14.6.0 (#540)
+### Fixes
+* fix: refresh processing domains after target fix (#532)
+
+**Full Changelog**: https://github.com/arm/vscode-topo/compare/v0.26.0...v0.28.0
+
+
 ## 0.26.0
 
 <!-- Release notes generated using configuration in .github/release.yml at 7adcd11f164e1dbe517b62192d98ffae5f2e0d2b -->
