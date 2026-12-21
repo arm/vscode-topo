@@ -27,8 +27,7 @@ export class ProjectsTreeView
     public static readonly viewId = `${PACKAGE_NAME}.projects`;
 
     private readonly disposables = new DisposableCollector();
-    private readonly projectContainerCounts = new Map<string, number>();
-    private readonly projectsPendingExpansion = new Set<string>();
+    private readonly projectsEligibleForExpansion = new Set<string>();
     private readonly treeView: vscode.TreeView<vscode.TreeItem>;
 
     private _onDidChangeTreeData = new vscode.EventEmitter<undefined>();
@@ -40,18 +39,18 @@ export class ProjectsTreeView
             showCollapseAll: false,
         });
         syncProjectCountContext(this.model.projects);
-        this.updateProjectContainerCounts();
+        this.updateProjectsEligibleForExpansion();
 
         this.disposables.collect(
             this.treeView,
             this._onDidChangeTreeData,
             this.model.onProjectsChanged(() => {
                 syncProjectCountContext(this.model.projects);
-                this.updateProjectContainerCounts();
+                this.updateProjectsEligibleForExpansion();
                 this._onDidChangeTreeData.fire(undefined);
             }),
             this.model.onProjectContainersChanged(() => {
-                this.updateProjectContainerCounts();
+                this.updateProjectsEligibleForExpansion();
                 this._onDidChangeTreeData.fire(undefined);
             }),
         );
@@ -114,7 +113,11 @@ export class ProjectsTreeView
         );
 
         if (
-            this.projectsPendingExpansion.delete(project.composeFileUri.fsPath)
+            containers.status === 'loaded' &&
+            containers.data.length > 0 &&
+            this.projectsEligibleForExpansion.delete(
+                project.composeFileUri.fsPath,
+            )
         ) {
             setTimeout(() => {
                 void this.treeView
@@ -132,41 +135,30 @@ export class ProjectsTreeView
         return projectItem;
     }
 
-    private updateProjectContainerCounts(): void {
+    private updateProjectsEligibleForExpansion(): void {
         const projects = this.model.projects;
         if (projects.status !== 'loaded') {
-            this.projectContainerCounts.clear();
-            this.projectsPendingExpansion.clear();
+            this.projectsEligibleForExpansion.clear();
             return;
         }
 
-        const currentProjectKeys = new Set<string>();
-        for (const project of projects.data) {
-            const projectKey = project.composeFileUri.fsPath;
-            currentProjectKeys.add(projectKey);
+        const previouslyEligibleProjects = new Set(
+            this.projectsEligibleForExpansion,
+        );
+        this.projectsEligibleForExpansion.clear();
 
+        for (const project of projects.data) {
             const containers = this.model.getProjectContainers(project);
             if (containers.status !== 'loaded') {
-                this.projectContainerCounts.delete(projectKey);
-                this.projectsPendingExpansion.delete(projectKey);
                 continue;
             }
 
-            const previousCount = this.projectContainerCounts.get(projectKey);
-            const currentCount = containers.data.length;
-            this.projectContainerCounts.set(projectKey, currentCount);
-
-            if (previousCount === 0 && currentCount > 0) {
-                this.projectsPendingExpansion.add(projectKey);
-            } else if (currentCount === 0) {
-                this.projectsPendingExpansion.delete(projectKey);
-            }
-        }
-
-        for (const projectKey of this.projectContainerCounts.keys()) {
-            if (!currentProjectKeys.has(projectKey)) {
-                this.projectContainerCounts.delete(projectKey);
-                this.projectsPendingExpansion.delete(projectKey);
+            const projectKey = project.composeFileUri.fsPath;
+            if (
+                containers.data.length === 0 ||
+                previouslyEligibleProjects.has(projectKey)
+            ) {
+                this.projectsEligibleForExpansion.add(projectKey);
             }
         }
     }
