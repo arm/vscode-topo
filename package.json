@@ -630,7 +630,7 @@
                                         "noRegistry": {
                                             "type": "boolean",
                                             "default": false,
-                                            "markdownDescription": "Transfers full images without a registry (`--no-registry`). Ignores `registryPort` when enabled."
+                                            "markdownDescription": "Transfers full images without a registry (`--no-registry`)."
                                         },
                                         "forceRecreate": {
                                             "type": "boolean",

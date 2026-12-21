@@ -214,8 +214,13 @@ describe('Deploy', () => {
         },
         {
             name: 'no-registry',
-            deploySettings: { noRegistry: true, registryPort: 5000 },
+            deploySettings: { noRegistry: true },
             expectedArgs: ['--no-registry'],
+        },
+        {
+            name: 'no-registry and registry port',
+            deploySettings: { noRegistry: true, registryPort: 5000 },
+            expectedArgs: ['--no-registry', '--registry-port', '5000'],
         },
         {
             name: 'skip-project-checks',

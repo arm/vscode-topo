@@ -207,7 +207,8 @@ const createDeployArgs = (
     const args = ['--file', COMPOSE_FILE_NAME, '--target', target];
     if (deployOptions.noRegistry) {
         args.push('--no-registry');
-    } else if (deployOptions.registryPort !== undefined) {
+    }
+    if (deployOptions.registryPort !== undefined) {
         args.push('--registry-port', String(deployOptions.registryPort));
     }
     if (deployOptions.forceRecreate) {
