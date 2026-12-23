@@ -5,6 +5,7 @@ import { assertComposeFilePath, COMPOSE_FILE_NAME } from '../util/composeFile';
 import { runTask } from '../util/task';
 import { assertProjectTreeItem } from '../views/treeItems/assertProjectTreeItem';
 import { TOPO_TASK_TYPE } from '../manifest';
+import type { TargetModel } from '../models/targetModel';
 import {
     TaskCommand,
     type TaskDefinition,
@@ -16,7 +17,10 @@ const viewLogsItem: vscode.MessageItem = {
 };
 
 export class Configure {
-    constructor(private readonly taskFactory: TaskFactory) {}
+    constructor(
+        private readonly targetModel: TargetModel,
+        private readonly taskFactory: TaskFactory,
+    ) {}
 
     public async configureContextCommandHandler(
         resource?: vscode.Uri,
@@ -25,7 +29,11 @@ export class Configure {
             throw new Error('No compose.yaml selected for configuration');
         }
 
-        await configure(this.taskFactory, resource.fsPath);
+        await configure(
+            this.taskFactory,
+            resource.fsPath,
+            this.targetModel.selected,
+        );
     }
 
     public async configureProjectCommandHandler(
@@ -39,14 +47,19 @@ export class Configure {
 export async function configure(
     taskFactory: TaskFactory,
     composeFilePath: string,
+    target?: string,
 ): Promise<void> {
     assertComposeFilePath(composeFilePath);
     const composeFileDir = path.dirname(composeFilePath);
     const projectName = path.basename(composeFileDir);
+    const args = ['--file', COMPOSE_FILE_NAME];
+    if (target) {
+        args.push('--target', target);
+    }
     const definition: TaskDefinition = {
         type: TOPO_TASK_TYPE,
         command: TaskCommand.Configure,
-        args: ['--file', COMPOSE_FILE_NAME],
+        args,
         options: { cwd: composeFileDir },
     };
     const task = taskFactory.createTask(`Configure ${projectName}`, definition);

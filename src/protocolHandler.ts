@@ -5,6 +5,7 @@ import { isWrappedError } from './errors/wrappedError';
 import { showAndLogError } from './util/showAndLog';
 import { parseRequestData } from './util/protocolRequest';
 import { ProjectCloner } from './operations/projectCloner';
+import type { TargetModel } from './models/targetModel';
 
 /**
  * VS Code URI handler for Topo deep links.
@@ -16,16 +17,22 @@ import { ProjectCloner } from './operations/projectCloner';
  * Additional query parameters are forwarded to `topo clone` as `key=value` arguments.
  */
 export class ProtocolHandler implements vscode.UriHandler {
-    constructor(private readonly projectCloner: ProjectCloner) {}
+    constructor(
+        private readonly projectCloner: ProjectCloner,
+        private readonly targetModel: TargetModel,
+    ) {}
 
     public async handleUri(uri: vscode.Uri): Promise<void> {
         logger.info(`ProtocolHandler.handleUri(${uri.toString()})`);
-        const data = parseRequestData(uri);
 
         switch (uri.path) {
             case '/clone':
                 try {
-                    await handleCloneRequest(this.projectCloner, uri, data);
+                    await handleCloneRequest(
+                        this.projectCloner,
+                        uri,
+                        this.targetModel.selected,
+                    );
                 } catch (error: unknown) {
                     if (isWrappedError(error, ['CLONE', 'CLI'])) {
                         return showAndLogError(
@@ -48,13 +55,13 @@ export class ProtocolHandler implements vscode.UriHandler {
 const handleCloneRequest = async (
     projectCloner: ProjectCloner,
     uri: vscode.Uri,
-    data: Record<string, string>,
+    target?: string,
 ): Promise<void> => {
-    if (typeof data.source !== 'string') {
+    const { source, ...parameters } = parseRequestData(uri);
+    if (typeof source !== 'string') {
         logger.error(`Failed to open URI: ${uri.toString()}`);
         return;
     }
-    const { source, ...cloneParameters } = data;
     const cloneSource = parseCloneSource(source);
     if (cloneSource.type === 'dir') {
         const errMessage = `Clone source type 'dir' is not supported for URI-based cloning. Please use the command palette to clone from a local directory. URI: ${uri.toString()}`;
@@ -63,5 +70,5 @@ const handleCloneRequest = async (
         return;
     }
 
-    await projectCloner.clone(cloneSource, cloneParameters);
+    await projectCloner.clone(cloneSource, target, parameters);
 };

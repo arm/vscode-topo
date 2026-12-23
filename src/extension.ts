@@ -174,7 +174,7 @@ async function activateExtension(
 
     const taskFactory = new TaskFactory(topoCli);
     const taskProvider = new TaskProvider(taskFactory);
-    const configure = new Configure(taskFactory);
+    const configure = new Configure(targetModel, taskFactory);
     const projectCloner = new ProjectCloner(taskFactory);
     const projectClone = new ProjectClone(topoCli, targetModel, projectCloner);
     const deploy = new Deploy(targetModel, config, taskFactory);
@@ -188,7 +188,7 @@ async function activateExtension(
     const fixIssue = new FixIssue(taskFactory, targetModel);
     const openSettings = new OpenSettings();
     const skillLifecycle = new SkillLifecycle(topoSkill);
-    const protocolHandler = new ProtocolHandler(projectCloner);
+    const protocolHandler = new ProtocolHandler(projectCloner, targetModel);
 
     context.subscriptions.push(
         vscode.tasks.registerTaskProvider(TOPO_TASK_TYPE, taskProvider),

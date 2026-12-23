@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { mock, MockProxy } from 'vitest-mock-extended';
 import { WrappedError } from './errors/wrappedError';
+import { TargetModel } from './models/targetModel';
 import { ProjectCloner } from './operations/projectCloner';
 import { ProtocolHandler } from './protocolHandler';
 import { showAndLogError } from './util/showAndLog';
@@ -9,12 +10,14 @@ vi.mock('./util/showAndLog');
 
 describe('ProtocolHandler', () => {
     let projectCloner: MockProxy<ProjectCloner>;
+    let targetModel: TargetModel;
     let protocolHandler: ProtocolHandler;
 
     beforeEach(() => {
         vi.resetAllMocks();
         projectCloner = mock<ProjectCloner>();
-        protocolHandler = new ProtocolHandler(projectCloner);
+        targetModel = new TargetModel();
+        protocolHandler = new ProtocolHandler(projectCloner, targetModel);
     });
 
     it('uses the shared clone operation for an explicit git source', async () => {
@@ -29,20 +32,25 @@ describe('ProtocolHandler', () => {
                 type: 'git',
                 url: 'https://example.com/project.git',
             },
+            undefined,
             {},
         );
     });
 
-    it('passes a raw source and arbitrary parameters to the operation', async () => {
-        await protocolHandler.handleUri(
-            vscode.Uri.parse(
-                'vscode://arm.topo/clone?source=https://example.com/project.git&model=some-huggingface-id',
-            ),
+    it('keeps URI parameters separate from the selected target', async () => {
+        const target = 'user@board';
+        const expected = { model: 'demo', target: 'project-value' };
+        const uri = vscode.Uri.parse(
+            'vscode://arm.topo/clone?source=https://example.com/project.git&model=demo&target=project-value',
         );
+        targetModel.setSelected(target);
+
+        await protocolHandler.handleUri(uri);
 
         expect(projectCloner.clone).toHaveBeenCalledWith(
             { value: 'https://example.com/project.git' },
-            { model: 'some-huggingface-id' },
+            target,
+            expected,
         );
     });
 

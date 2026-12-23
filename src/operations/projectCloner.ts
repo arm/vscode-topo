@@ -25,7 +25,8 @@ export class ProjectCloner {
 
     public async clone(
         source: CloneSource,
-        parameters: CloneParameters = {},
+        target?: string,
+        parameters?: CloneParameters,
     ): Promise<void> {
         const destinationPath = await promptForDestinationPath();
         if (!destinationPath) {
@@ -41,15 +42,15 @@ export class ProjectCloner {
         }
 
         const repositoryPath = path.join(destinationPath, projectName);
-        const [, ...args] = buildCloneArguments(
-            source,
-            repositoryPath,
-            parameters,
-        );
         const definition: TaskDefinition = {
             type: TOPO_TASK_TYPE,
             command: TaskCommand.Clone,
-            args,
+            args: buildCloneArguments(
+                source,
+                repositoryPath,
+                target,
+                parameters,
+            ),
         };
         const cloneTask = this.taskFactory.createTask(
             `Clone ${projectName}`,
