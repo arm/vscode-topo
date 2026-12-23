@@ -3,8 +3,12 @@ import * as vscode from 'vscode';
 import { TopoCli, parseWrappedError, parseTopoLogEntries } from './topoCli';
 import * as manifest from '../manifest';
 import { WrappedError } from '../errors/wrappedError';
-import { HealthReport, PsOutput, ProjectDescription } from './topoCliSchema';
-import { TargetDescription } from './topoCliSchema';
+import {
+    HealthReport,
+    PsOutput,
+    ProjectDescription,
+    TargetDescription,
+} from './topoCliSchema';
 import { execFile } from '../util/exec';
 import type { Mock } from 'vitest';
 import { mock } from 'vitest-mock-extended';
@@ -114,7 +118,6 @@ describe('TopoCli', () => {
             {
                 name: 'p',
                 url: 'u',
-                features: ['feature'],
                 description: 'project description',
                 ref: 'r',
                 compatibility: 'supported',
@@ -122,7 +125,6 @@ describe('TopoCli', () => {
             {
                 name: 'project with a requirement error',
                 url: 'https://example.com/project',
-                features: null,
                 description: 'Project with a target requirement',
                 ref: 'main',
                 compatibility: 'error',
@@ -149,9 +151,8 @@ describe('TopoCli', () => {
                 {
                     name: ' project ',
                     url: 'https://example.com/project',
-                    features: [' feature '],
                     description: 'Project description',
-                    ref: 'main',
+                    ref: ' main ',
                     compatibility: ' supported ',
                 },
             ]),
@@ -162,7 +163,7 @@ describe('TopoCli', () => {
 
         expect(project).toMatchObject({
             name: 'project',
-            features: ['feature'],
+            ref: 'main',
             compatibility: 'supported',
         });
     });
@@ -172,7 +173,6 @@ describe('TopoCli', () => {
             {
                 name: 'p',
                 url: 'u',
-                features: [],
                 description: 'project description',
                 ref: 'r',
             },
@@ -258,11 +258,9 @@ describe('TopoCli', () => {
 
     it('describe resolves parsed JSON and runs topo describe with JSON output', async () => {
         const description: TargetDescription = {
-            hostProcessors: [
-                { model: 'Cortex-A55', cores: 2, features: ['fp'] },
-            ],
-            remoteProcessors: [{ name: 'imx-rproc' }],
-            totalMemoryKb: 123456,
+            cpu: [{ name: 'Cortex-A55', cores: 2, features: ['fp'] }],
+            memory: { total_kib: 123456 },
+            remoteproc: [{ name: 'imx-rproc' }],
         };
         execFileMock.mockResolvedValue({
             stdout: JSON.stringify(description),
@@ -296,11 +294,12 @@ describe('TopoCli', () => {
         );
     });
 
-    it('describe rejects when topo describe returns JSON that fails schema validation', async () => {
+    it('describe rejects a non-string remote processor name', async () => {
         execFileMock.mockResolvedValue({
             stdout: JSON.stringify({
-                hostProcessors: [],
-                remoteProcessors: [{ name: 1 }],
+                cpu: [],
+                memory: { total_kib: 123456 },
+                remoteproc: [{ name: 1 }],
             }),
             stderr: '',
         });

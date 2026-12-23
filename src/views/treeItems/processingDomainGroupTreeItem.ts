@@ -44,7 +44,7 @@ export class ProcessingDomainGroupTreeItem extends vscode.TreeItem {
 
         const processingDomains = [
             PRIMARY_PROCESSING_DOMAIN,
-            ...targetDescription.data.remoteProcessors.map(
+            ...targetDescription.data.remoteproc.map(
                 (remoteProcessor) => remoteProcessor.name,
             ),
         ];

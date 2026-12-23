@@ -51,12 +51,20 @@ describe('listProjects', () => {
                     ref: expect.any(String),
                 }),
             );
-
-            expect(
-                project.features === null || Array.isArray(project.features),
-            ).toBe(true);
         }
     });
+});
+
+describe('describe', () => {
+    it.skipIf(process.platform !== 'linux')(
+        'parses local target facts',
+        async () => {
+            const description = await topoCli.describe('localhost');
+
+            expect(description.memory.total_kib).toBeGreaterThan(0);
+            expect(description.remoteproc).toEqual(expect.any(Array));
+        },
+    );
 });
 
 describe('health', () => {

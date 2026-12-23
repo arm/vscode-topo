@@ -145,14 +145,12 @@ describe('project clone utilities', () => {
                 url: 'https://example.com/projects/project-alpha.git',
                 description: 'Project Alpha description. More detail.',
                 ref: 'r',
-                features: [],
             },
             {
                 name: 'project-beta',
                 url: 'https://example.com/projects/project-beta.git',
                 description: 'Project Beta description. More detail.',
                 ref: '8303e66db59a7a11e64877121f3db1b688d2011f',
-                features: [],
             },
         ];
 
