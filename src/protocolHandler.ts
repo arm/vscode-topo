@@ -5,7 +5,6 @@ import { isWrappedError } from './errors/wrappedError';
 import { showAndLogError } from './util/showAndLog';
 import { parseRequestData } from './util/protocolRequest';
 import { ProjectCloner } from './operations/projectCloner';
-import type { TargetModel } from './models/targetModel';
 
 /**
  * VS Code URI handler for Topo deep links.
@@ -17,10 +16,7 @@ import type { TargetModel } from './models/targetModel';
  * Additional query parameters are forwarded to `topo clone` as `key=value` arguments.
  */
 export class ProtocolHandler implements vscode.UriHandler {
-    constructor(
-        private readonly projectCloner: ProjectCloner,
-        private readonly targetModel: TargetModel,
-    ) {}
+    constructor(private readonly projectCloner: ProjectCloner) {}
 
     public async handleUri(uri: vscode.Uri): Promise<void> {
         logger.info(`ProtocolHandler.handleUri(${uri.toString()})`);
@@ -28,11 +24,7 @@ export class ProtocolHandler implements vscode.UriHandler {
         switch (uri.path) {
             case '/clone':
                 try {
-                    await handleCloneRequest(
-                        this.projectCloner,
-                        uri,
-                        this.targetModel.selected,
-                    );
+                    await handleCloneRequest(this.projectCloner, uri);
                 } catch (error: unknown) {
                     if (isWrappedError(error, ['CLONE', 'CLI'])) {
                         return showAndLogError(
@@ -55,7 +47,6 @@ export class ProtocolHandler implements vscode.UriHandler {
 const handleCloneRequest = async (
     projectCloner: ProjectCloner,
     uri: vscode.Uri,
-    target?: string,
 ): Promise<void> => {
     const { source, ...parameters } = parseRequestData(uri);
     if (typeof source !== 'string') {
@@ -70,5 +61,6 @@ const handleCloneRequest = async (
         return;
     }
 
-    await projectCloner.clone(cloneSource, target, parameters);
+    // The workspace that receives an external link may be unrelated to this project.
+    await projectCloner.clone(cloneSource, undefined, parameters);
 };
