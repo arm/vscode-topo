@@ -4,12 +4,10 @@ import {
     Infer,
     nonempty,
     number,
-    nullable,
     optional,
     string,
     trimmed,
     type,
-    defaulted,
 } from 'superstruct';
 import type { DeepReadonly } from '../util/types';
 
@@ -22,7 +20,6 @@ const projectCompatibilitySchema = trimmed(
 export const projectSchema = type({
     name: trimmedStringSchema,
     description: trimmedStringSchema,
-    features: nullable(array(trimmedStringSchema)),
     url: trimmedStringSchema,
     ref: trimmedStringSchema,
     compatibility: optional(projectCompatibilitySchema),
@@ -68,8 +65,8 @@ export const healthReportSchema = type({
 
 export type HealthReport = DeepReadonly<Infer<typeof healthReportSchema>>;
 
-const describeHostProcessorSchema = type({
-    model: trimmedStringSchema,
+const describeCpuSchema = type({
+    name: trimmedStringSchema,
     cores: number(),
     features: array(trimmedStringSchema),
 });
@@ -79,9 +76,9 @@ const describeRemoteprocSchema = type({
 });
 
 export const targetDescriptionSchema = type({
-    hostProcessors: array(describeHostProcessorSchema),
-    remoteProcessors: defaulted(array(describeRemoteprocSchema), []),
-    totalMemoryKb: number(),
+    cpu: array(describeCpuSchema),
+    memory: type({ total_kib: number() }),
+    remoteproc: array(describeRemoteprocSchema),
 });
 
 export type TargetDescription = DeepReadonly<

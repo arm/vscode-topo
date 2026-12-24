@@ -30,12 +30,9 @@ describe('ProcessingDomainGroupTreeItem', () => {
     it('returns ordered processing domains without container children', () => {
         const item = new ProcessingDomainGroupTreeItem(
             loaded({
-                hostProcessors: [],
-                remoteProcessors: [
-                    { name: 'other-rproc' },
-                    { name: 'imx-rproc' },
-                ],
-                totalMemoryKb: 1024,
+                cpu: [],
+                memory: { total_kib: 1024 },
+                remoteproc: [{ name: 'other-rproc' }, { name: 'imx-rproc' }],
             }),
         );
 

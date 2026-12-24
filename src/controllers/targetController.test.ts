@@ -47,9 +47,9 @@ const targetHealth = {
 };
 
 const targetDescription: TargetDescription = {
-    hostProcessors: [],
-    remoteProcessors: [{ name: 'imx-rproc' }],
-    totalMemoryKb: 1024,
+    cpu: [],
+    memory: { total_kib: 1024 },
+    remoteproc: [{ name: 'imx-rproc' }],
 };
 
 function mockTargetStore(
