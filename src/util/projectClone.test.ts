@@ -25,11 +25,11 @@ const showInformationMessageForStrings: (
 ) => Thenable<string | undefined> = vscode.window.showInformationMessage;
 const showInformationMessageMock = vi.mocked(showInformationMessageForStrings);
 
-function mockRemoteQuickPick<T extends vscode.QuickPickItem>() {
+function mockRemoteQuickPick() {
     const onDidAcceptEmitter = new vscode.EventEmitter<void>();
     const onDidHideEmitter = new vscode.EventEmitter<void>();
     const onDidChangeValueEmitter = new vscode.EventEmitter<string>();
-    const quickPick = mock<vscode.QuickPick<T>>({
+    const quickPick = mock<vscode.QuickPick<vscode.QuickPickItem>>({
         busy: false,
         items: [],
         onDidAccept: onDidAcceptEmitter.event,
@@ -47,8 +47,8 @@ function mockRemoteQuickPick<T extends vscode.QuickPickItem>() {
             quickPick.value = value;
             onDidChangeValueEmitter.fire(value);
         },
-        acceptItem: (index: number) => {
-            quickPick.selectedItems = [quickPick.items[index]];
+        acceptItem: (item = quickPick.items[0]) => {
+            quickPick.selectedItems = [item];
             onDidAcceptEmitter.fire();
         },
     };
@@ -154,35 +154,70 @@ describe('project clone utilities', () => {
             },
         ];
 
+        async function openCatalog(target: string) {
+            const picker = mockRemoteQuickPick();
+            const source = promptForRemoteCloneSource(topoCli, target);
+            await vi.waitFor(() => expect(picker.quickPick.busy).toBe(false));
+            return { ...picker, source };
+        }
+
         it('shows target compatibility and lets users select an unsupported project', async () => {
             const target = 'me@example.com';
+            const [alpha, beta] = projectList;
             topoCli.listProjects.mockResolvedValue([
-                { ...projectList[0], compatibility: 'supported' },
-                { ...projectList[1], compatibility: 'unsupported' },
-                {
-                    name: 'project-gamma',
-                    url: 'https://example.com/projects/project-gamma.git',
-                    description: 'Project Gamma description.',
-                    ref: 'main',
-                    compatibility: 'error',
-                },
+                { ...alpha, compatibility: 'supported' },
+                { ...beta, compatibility: 'unsupported' },
+                { ...alpha, name: 'project-gamma', compatibility: 'error' },
             ]);
-            const { quickPick, acceptItem } = mockRemoteQuickPick();
 
-            const sourcePromise = promptForRemoteCloneSource(topoCli, target);
-            await vi.waitFor(() => expect(quickPick.busy).toBe(false));
+            const { quickPick, acceptItem, source } = await openCatalog(target);
             const [supported, unsupported, unverified] = quickPick.items;
-            acceptItem(1);
+            acceptItem(unsupported);
 
             expect(quickPick.title).toContain(target);
             expect(supported.description).toBe('$(check) Supported');
             expect(unsupported.description).toBe('$(circle-slash) Unsupported');
             expect(unverified.description).toBe('$(warning) Check failed');
-            await expect(sourcePromise).resolves.toEqual({
+            await expect(source).resolves.toEqual({
                 type: 'git',
-                url: `${projectList[1].url}#${projectList[1].ref}`,
+                url: `${beta.url}#${beta.ref}`,
             });
             expect(quickPick.dispose).toHaveBeenCalledOnce();
+        });
+
+        it('shows only unmet requirements and failed checks in the tooltip', async () => {
+            topoCli.listProjects.mockResolvedValue([
+                {
+                    ...projectList[0],
+                    compatibility: 'error',
+                    checked_requirements: [
+                        {
+                            compatibility: 'supported',
+                            condition: '{{ target.cpu[0].cores >= 2 }}',
+                        },
+                        {
+                            compatibility: 'unsupported',
+                            description: 'SVE support',
+                            condition: '{{ "sve" in target.cpu[0].features }}',
+                        },
+                        {
+                            compatibility: 'error',
+                            condition: '{{ target. }}',
+                            error: 'Invalid expression',
+                        },
+                    ],
+                },
+            ]);
+
+            const { quickPick, source } = await openCatalog('target');
+            const [project] = quickPick.items;
+            quickPick.hide();
+            await source;
+
+            expect(project.detail).toBe('Project Alpha description.');
+            expect(project.buttons?.[0].tooltip).toBe(
+                'Unmet requirement — SVE support\nCheck failed — {{ target. }} (Invalid expression)',
+            );
         });
 
         it('offers a trimmed custom URL before catalog projects', async () => {
@@ -193,7 +228,7 @@ describe('project clone utilities', () => {
             const sourcePromise = promptForRemoteCloneSource(topoCli);
             enterValue(`  ${url}  `);
             await vi.waitFor(() => expect(quickPick.busy).toBe(false));
-            acceptItem(0);
+            acceptItem();
 
             await expect(sourcePromise).resolves.toEqual({
                 type: 'git',
@@ -207,21 +242,16 @@ describe('project clone utilities', () => {
         });
 
         it('falls back to the local catalog after a target CLI error', async () => {
-            vi.when(topoCli.listProjects, { onUnmatched: 'throw' })
-                .calledWith(expect.toSatisfy(Boolean))
-                .thenReject(new WrappedError('CLI', 'target unhealthy'))
-                .calledWith()
-                .thenResolve(projectList);
-            const { quickPick } = mockRemoteQuickPick();
+            topoCli.listProjects
+                .mockRejectedValueOnce(
+                    new WrappedError('CLI', 'target unhealthy'),
+                )
+                .mockResolvedValueOnce(projectList);
 
-            const sourcePromise = promptForRemoteCloneSource(
-                topoCli,
-                'unhealthy-target',
-            );
-            await vi.waitFor(() => expect(quickPick.busy).toBe(false));
+            const { quickPick, source } = await openCatalog('unhealthy-target');
             quickPick.hide();
 
-            await expect(sourcePromise).resolves.toBeUndefined();
+            await expect(source).resolves.toBeUndefined();
             expect(quickPick.items[0].description).toBeUndefined();
             expect(topoCli.listProjects).toHaveBeenNthCalledWith(
                 1,
@@ -238,7 +268,7 @@ describe('project clone utilities', () => {
 
             const sourcePromise = promptForRemoteCloneSource(topoCli);
             enterValue(url);
-            acceptItem(0);
+            acceptItem();
 
             await expect(sourcePromise).resolves.toEqual({
                 type: 'git',

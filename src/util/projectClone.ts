@@ -16,6 +16,7 @@ const compatibilityLabels = {
     unsupported: '$(circle-slash) Unsupported',
     error: '$(warning) Check failed',
 };
+const infoIcon = new vscode.ThemeIcon('info');
 
 const open = 'Open';
 const openNewWindow = 'Open in New Window';
@@ -37,6 +38,24 @@ export const getFirstSentence = (text: string): string => {
     const trimmed = text.trim();
     const match = trimmed.match(/^.*?[.!?](?=\s|$)/);
     return (match ? match[0] : trimmed).trim();
+};
+
+const getCompatibilityButtons = (
+    project: ProjectDescription,
+): vscode.QuickInputButton[] | undefined => {
+    const issues: string[] = [];
+    for (const check of project.checked_requirements ?? []) {
+        const requirement = check.description || check.condition;
+        if (check.compatibility === 'unsupported') {
+            issues.push(`Unmet requirement — ${requirement}`);
+        } else if (check.compatibility === 'error') {
+            const reason = check.error ? ` (${check.error})` : '';
+            issues.push(`Check failed — ${requirement}${reason}`);
+        }
+    }
+    return issues.length
+        ? [{ iconPath: infoIcon, tooltip: issues.join('\n') }]
+        : undefined;
 };
 
 const listProjects = async (
@@ -105,6 +124,7 @@ export const promptForRemoteCloneSource = async (
                     ? compatibilityLabels[project.compatibility]
                     : undefined,
                 detail: getFirstSentence(project.description),
+                buttons: getCompatibilityButtons(project),
                 url: `${project.url}#${project.ref}`,
             }));
             if (open) {
