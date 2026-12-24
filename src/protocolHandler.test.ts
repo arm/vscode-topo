@@ -17,7 +17,7 @@ describe('ProtocolHandler', () => {
         protocolHandler = new ProtocolHandler(projectCloner);
     });
 
-    it('uses the shared clone operation for an explicit git source', async () => {
+    it('clones an external link without passing a workspace target', async () => {
         await protocolHandler.handleUri(
             vscode.Uri.parse(
                 'vscode://arm.topo/clone?source=git:https://example.com/project.git',
@@ -29,20 +29,23 @@ describe('ProtocolHandler', () => {
                 type: 'git',
                 url: 'https://example.com/project.git',
             },
+            undefined,
             {},
         );
     });
 
-    it('passes a raw source and arbitrary parameters to the operation', async () => {
-        await protocolHandler.handleUri(
-            vscode.Uri.parse(
-                'vscode://arm.topo/clone?source=https://example.com/project.git&model=some-huggingface-id',
-            ),
+    it('forwards target in the URI as a project parameter', async () => {
+        const expected = { model: 'demo', target: 'project-value' };
+        const uri = vscode.Uri.parse(
+            'vscode://arm.topo/clone?source=https://example.com/project.git&model=demo&target=project-value',
         );
+
+        await protocolHandler.handleUri(uri);
 
         expect(projectCloner.clone).toHaveBeenCalledWith(
             { value: 'https://example.com/project.git' },
-            { model: 'some-huggingface-id' },
+            undefined,
+            expected,
         );
     });
 

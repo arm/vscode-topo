@@ -99,10 +99,17 @@ const getCloneSourceArgument = (source: CloneSource): string => {
 export const buildCloneArguments = (
     source: CloneSource,
     repositoryPath: string,
+    target?: string,
     parameters: CloneParameters = {},
-): string[] => [
-    'clone',
-    getCloneSourceArgument(source),
-    repositoryPath,
-    ...Object.entries(parameters).map(([key, value]) => `${key}=${value}`),
-];
+): string[] => {
+    const parameterArgs = Object.entries(parameters).map(
+        ([key, value]) => `${key}=${value}`,
+    );
+    return [
+        ...(target ? ['--target', target] : []),
+        getCloneSourceArgument(source),
+        repositoryPath,
+        // Keep URI parameters from being interpreted as CLI flags.
+        ...(parameterArgs.length ? ['--', ...parameterArgs] : []),
+    ];
+};

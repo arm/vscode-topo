@@ -18,7 +18,12 @@ vi.mock('../util/projectClone');
 const promptForLocalCloneSourceMock = vi.mocked(promptForLocalCloneSource);
 const promptForRemoteCloneSourceMock = vi.mocked(promptForRemoteCloneSource);
 
-const localSourcePath = '/path/to/source';
+const target = 'user@board';
+const localSource: CloneSource = { type: 'dir', path: '/path/to/source' };
+const remoteSource: CloneSource = {
+    type: 'git',
+    url: 'https://example.com/virtual-bittermelon-peeler.git',
+};
 
 function selectQuickPickItem(label: string): void {
     vi.mocked(vscode.window.showQuickPick).mockImplementationOnce(
@@ -69,34 +74,28 @@ describe('ProjectClone action', () => {
             expect(projectCloner.clone).not.toHaveBeenCalled();
         });
 
-        it('clones from a remote project when selected', async () => {
+        it('clones a remote project without a selected target', async () => {
             selectQuickPickItem('Remote Project');
-            promptForRemoteCloneSourceMock.mockResolvedValueOnce({
-                type: 'git',
-                url: 'https://example.com/virtual-bittermelon-peeler.git',
-            });
+            promptForRemoteCloneSourceMock.mockResolvedValueOnce(remoteSource);
 
             await projectClone.cloneCommandHandler();
 
-            expect(projectCloner.clone).toHaveBeenCalledWith({
-                type: 'git',
-                url: 'https://example.com/virtual-bittermelon-peeler.git',
-            });
+            expect(projectCloner.clone).toHaveBeenCalledWith(
+                remoteSource,
+                undefined,
+            );
         });
 
-        it('clones from a local project when selected', async () => {
-            promptForLocalCloneSourceMock.mockResolvedValueOnce({
-                type: 'dir',
-                path: localSourcePath,
-            });
+        it('clones a local project without a selected target', async () => {
             selectQuickPickItem('Local Project');
+            promptForLocalCloneSourceMock.mockResolvedValueOnce(localSource);
 
             await projectClone.cloneCommandHandler();
 
-            expect(projectCloner.clone).toHaveBeenCalledWith({
-                type: 'dir',
-                path: localSourcePath,
-            });
+            expect(projectCloner.clone).toHaveBeenCalledWith(
+                localSource,
+                undefined,
+            );
         });
     });
 
@@ -109,21 +108,20 @@ describe('ProjectClone action', () => {
             expect(projectCloner.clone).not.toHaveBeenCalled();
         });
 
-        it('clones the selected remote source for the selected target', async () => {
-            targetModel.setSelected('me@example.com');
-            const source: CloneSource = {
-                type: 'git',
-                url: 'https://example.com/virtual-bittermelon-peeler.git',
-            };
-            promptForRemoteCloneSourceMock.mockResolvedValueOnce(source);
+        it('uses the selected target for catalog lookup and cloning', async () => {
+            targetModel.setSelected(target);
+            promptForRemoteCloneSourceMock.mockResolvedValueOnce(remoteSource);
 
             await projectClone.remoteCloneCommandHandler();
 
             expect(promptForRemoteCloneSourceMock).toHaveBeenCalledWith(
                 topoCli,
-                'me@example.com',
+                target,
             );
-            expect(projectCloner.clone).toHaveBeenCalledWith(source);
+            expect(projectCloner.clone).toHaveBeenCalledWith(
+                remoteSource,
+                target,
+            );
         });
     });
 
@@ -136,28 +134,23 @@ describe('ProjectClone action', () => {
             expect(projectCloner.clone).not.toHaveBeenCalled();
         });
 
-        it('clones from the selected local folder', async () => {
-            promptForLocalCloneSourceMock.mockResolvedValueOnce({
-                type: 'dir',
-                path: localSourcePath,
-            });
+        it('clones the local folder for the selected target', async () => {
+            targetModel.setSelected(target);
+            promptForLocalCloneSourceMock.mockResolvedValueOnce(localSource);
 
             await projectClone.localCloneCommandHandler();
 
-            expect(projectCloner.clone).toHaveBeenCalledWith({
-                type: 'dir',
-                path: localSourcePath,
-            });
+            expect(projectCloner.clone).toHaveBeenCalledWith(
+                localSource,
+                target,
+            );
         });
     });
 
     describe('clone error handling', () => {
         it('shows clone errors instead of throwing them', async () => {
             const error = new WrappedError('CLONE', 'task fail');
-            promptForRemoteCloneSourceMock.mockResolvedValueOnce({
-                type: 'git',
-                url: 'https://example.com/virtual-bittermelon-peeler.git',
-            });
+            promptForRemoteCloneSourceMock.mockResolvedValueOnce(remoteSource);
             projectCloner.clone.mockRejectedValueOnce(error);
 
             await projectClone.remoteCloneCommandHandler();

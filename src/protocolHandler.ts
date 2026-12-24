@@ -20,12 +20,11 @@ export class ProtocolHandler implements vscode.UriHandler {
 
     public async handleUri(uri: vscode.Uri): Promise<void> {
         logger.info(`ProtocolHandler.handleUri(${uri.toString()})`);
-        const data = parseRequestData(uri);
 
         switch (uri.path) {
             case '/clone':
                 try {
-                    await handleCloneRequest(this.projectCloner, uri, data);
+                    await handleCloneRequest(this.projectCloner, uri);
                 } catch (error: unknown) {
                     if (isWrappedError(error, ['CLONE', 'CLI'])) {
                         return showAndLogError(
@@ -48,13 +47,12 @@ export class ProtocolHandler implements vscode.UriHandler {
 const handleCloneRequest = async (
     projectCloner: ProjectCloner,
     uri: vscode.Uri,
-    data: Record<string, string>,
 ): Promise<void> => {
-    if (typeof data.source !== 'string') {
+    const { source, ...parameters } = parseRequestData(uri);
+    if (typeof source !== 'string') {
         logger.error(`Failed to open URI: ${uri.toString()}`);
         return;
     }
-    const { source, ...cloneParameters } = data;
     const cloneSource = parseCloneSource(source);
     if (cloneSource.type === 'dir') {
         const errMessage = `Clone source type 'dir' is not supported for URI-based cloning. Please use the command palette to clone from a local directory. URI: ${uri.toString()}`;
@@ -63,5 +61,6 @@ const handleCloneRequest = async (
         return;
     }
 
-    await projectCloner.clone(cloneSource, cloneParameters);
+    // The workspace that receives an external link may be unrelated to this project.
+    await projectCloner.clone(cloneSource, undefined, parameters);
 };

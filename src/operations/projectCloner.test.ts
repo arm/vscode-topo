@@ -97,19 +97,23 @@ describe('ProjectCloner', () => {
         expect(promptToOpenFolderMock).toHaveBeenCalledWith(repositoryPath);
     });
 
-    it('passes raw sources and clone parameters to the task', async () => {
+    it('passes the selected target alongside the raw source and clone parameters', async () => {
+        const expected = [
+            '--target',
+            'user@board',
+            'https://example.com/virtual-bittermelon-peeler.git',
+            path.join(destinationPath, 'virtual-bittermelon-peeler'),
+            '--',
+            'model=some-huggingface-id',
+        ];
+
         await projectCloner.clone(
-            {
-                value: 'https://example.com/virtual-bittermelon-peeler.git',
-            },
+            { value: 'https://example.com/virtual-bittermelon-peeler.git' },
+            'user@board',
             { model: 'some-huggingface-id' },
         );
 
-        expectCloneTask('virtual-bittermelon-peeler', [
-            'https://example.com/virtual-bittermelon-peeler.git',
-            path.join(destinationPath, 'virtual-bittermelon-peeler'),
-            'model=some-huggingface-id',
-        ]);
+        expectCloneTask('virtual-bittermelon-peeler', expected);
     });
 
     it('wraps task errors and skips prompting to open clone result folder', async () => {

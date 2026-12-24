@@ -122,34 +122,35 @@ describe('clone source', () => {
                 },
                 'https://example.com/project.git',
             ],
-        ])('builds topo clone arguments for source %#', (source, argument) => {
-            expect(buildCloneArguments(source, '/tmp/project')).toEqual([
-                'clone',
-                argument,
-                '/tmp/project',
-            ]);
+        ])('adds --target for source %#', (source, argument) => {
+            const target = 'user@board';
+            const expected = ['--target', target, argument, '/tmp/project'];
+
+            const actual = buildCloneArguments(source, '/tmp/project', target);
+
+            expect(actual).toEqual(expected);
         });
 
-        it('builds topo clone arguments with arbitrary parameters', () => {
-            expect(
-                buildCloneArguments(
-                    {
-                        type: 'git',
-                        url: 'https://example.com/project.git',
-                    },
-                    '/tmp/project',
-                    {
-                        model: 'some-huggingface-id',
-                        ref: 'main',
-                    },
-                ),
-            ).toEqual([
-                'clone',
+        it('separates project parameters from CLI flags', () => {
+            const expected = [
                 'git:https://example.com/project.git',
                 '/tmp/project',
+                '--',
                 'model=some-huggingface-id',
-                'ref=main',
-            ]);
+                '--target=project-value',
+            ];
+
+            const actual = buildCloneArguments(
+                { type: 'git', url: 'https://example.com/project.git' },
+                '/tmp/project',
+                undefined,
+                {
+                    model: 'some-huggingface-id',
+                    '--target': 'project-value',
+                },
+            );
+
+            expect(actual).toEqual(expected);
         });
     });
 });

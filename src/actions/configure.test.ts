@@ -5,6 +5,7 @@ import { mock, MockProxy } from 'vitest-mock-extended';
 import { createProjectTreeItem } from '../util/test/projectTreeItem';
 import { runTask } from '../util/task';
 import { TOPO_TASK_TYPE } from '../manifest';
+import { TargetModel } from '../models/targetModel';
 import { TaskCommand, type TaskFactory } from '../tasks/taskFactory';
 import { Configure, configure } from './configure';
 
@@ -24,13 +25,14 @@ describe('Configure', () => {
         'topo',
     );
     let taskFactory: MockProxy<TaskFactory>;
+    let targetModel: TargetModel;
     let configureAction: Configure;
 
-    function expectConfigureTask(): void {
+    function expectConfigureTask(args: string[]): void {
         expect(taskFactory.createTask).toHaveBeenCalledWith('Configure demo', {
             type: TOPO_TASK_TYPE,
             command: TaskCommand.Configure,
-            args: ['--file', 'compose.yaml'],
+            args,
             options: { cwd: projectPath },
         });
         expect(mockRunTask).toHaveBeenCalledWith(task);
@@ -39,25 +41,33 @@ describe('Configure', () => {
     beforeEach(() => {
         taskFactory = mock<TaskFactory>();
         taskFactory.createTask.mockReturnValue(task);
-        configureAction = new Configure(taskFactory);
+        targetModel = new TargetModel();
+        configureAction = new Configure(targetModel, taskFactory);
     });
 
     afterEach(() => {
         vi.resetAllMocks();
     });
 
-    it('configures the selected compose file', async () => {
+    it('configures the compose file without requiring a selected target', async () => {
         await configureAction.configureContextCommandHandler(composeFileUri);
 
-        expectConfigureTask();
+        expectConfigureTask(['--file', 'compose.yaml']);
     });
 
-    it('configures the project tree item compose file', async () => {
+    it('configures the project tree item for the selected target', async () => {
+        targetModel.setSelected('user@board');
+
         await configureAction.configureProjectCommandHandler(
             createProjectTreeItem(composeFileUri),
         );
 
-        expectConfigureTask();
+        expectConfigureTask([
+            '--file',
+            'compose.yaml',
+            '--target',
+            'user@board',
+        ]);
     });
 
     it('throws when the context command has no compose file', async () => {

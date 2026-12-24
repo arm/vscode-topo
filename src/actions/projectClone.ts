@@ -74,17 +74,18 @@ export class ProjectClone {
             if (!source) {
                 return;
             }
-            await this.projectCloner.clone(source);
+            await this.projectCloner.clone(source, selectedTarget);
         },
     );
 
     public localCloneCommandHandler = wrapCloneCommandWithCloneErrorHandling(
         async () => {
+            const selectedTarget = this.targetModel.selected;
             const source = await promptForLocalCloneSource();
             if (!source) {
                 return;
             }
-            await this.projectCloner.clone(source);
+            await this.projectCloner.clone(source, selectedTarget);
         },
     );
 }

@@ -174,7 +174,7 @@ async function activateExtension(
 
     const taskFactory = new TaskFactory(topoCli);
     const taskProvider = new TaskProvider(taskFactory);
-    const configure = new Configure(taskFactory);
+    const configure = new Configure(targetModel, taskFactory);
     const projectCloner = new ProjectCloner(taskFactory);
     const projectClone = new ProjectClone(topoCli, targetModel, projectCloner);
     const deploy = new Deploy(targetModel, config, taskFactory);
