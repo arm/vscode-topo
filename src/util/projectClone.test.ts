@@ -154,29 +154,34 @@ describe('project clone utilities', () => {
             },
         ];
 
-        it('warns only on the project whose compatibility check failed and lets it be selected', async () => {
+        it('shows target compatibility and lets users select an unsupported project', async () => {
+            const target = 'me@example.com';
             topoCli.listProjects.mockResolvedValue([
                 { ...projectList[0], compatibility: 'supported' },
-                { ...projectList[1], compatibility: 'error' },
+                { ...projectList[1], compatibility: 'unsupported' },
+                {
+                    name: 'project-gamma',
+                    url: 'https://example.com/projects/project-gamma.git',
+                    description: 'Project Gamma description.',
+                    ref: 'main',
+                    compatibility: 'error',
+                },
             ]);
             const { quickPick, acceptItem } = mockRemoteQuickPick();
 
-            const sourcePromise = promptForRemoteCloneSource(
-                topoCli,
-                'me@example.com',
-            );
+            const sourcePromise = promptForRemoteCloneSource(topoCli, target);
             await vi.waitFor(() => expect(quickPick.busy).toBe(false));
-            expect(quickPick.items[0].description).toBeUndefined();
-            expect(quickPick.items[1].description).toBe(
-                '$(warning) Could not verify target compatibility',
-            );
+            const [supported, unsupported, unverified] = quickPick.items;
             acceptItem(1);
 
+            expect(quickPick.title).toContain(target);
+            expect(supported.description).toBe('$(check) Supported');
+            expect(unsupported.description).toBe('$(circle-slash) Unsupported');
+            expect(unverified.description).toBe('$(warning) Check failed');
             await expect(sourcePromise).resolves.toEqual({
                 type: 'git',
                 url: `${projectList[1].url}#${projectList[1].ref}`,
             });
-            expect(topoCli.listProjects).toHaveBeenCalledWith('me@example.com');
             expect(quickPick.dispose).toHaveBeenCalledOnce();
         });
 
@@ -217,6 +222,7 @@ describe('project clone utilities', () => {
             quickPick.hide();
 
             await expect(sourcePromise).resolves.toBeUndefined();
+            expect(quickPick.items[0].description).toBeUndefined();
             expect(topoCli.listProjects).toHaveBeenNthCalledWith(
                 1,
                 'unhealthy-target',

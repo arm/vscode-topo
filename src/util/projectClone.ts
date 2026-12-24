@@ -11,6 +11,12 @@ type RemoteProjectQuickPickItem = vscode.QuickPickItem & {
     url: string;
 };
 
+const compatibilityLabels = {
+    supported: '$(check) Supported',
+    unsupported: '$(circle-slash) Unsupported',
+    error: '$(warning) Check failed',
+};
+
 const open = 'Open';
 const openNewWindow = 'Open in New Window';
 const addToWorkspace = 'Add to Workspace';
@@ -76,7 +82,9 @@ export const promptForRemoteCloneSource = async (
         vscode.window.createQuickPick<RemoteProjectQuickPickItem>();
     quickPick.matchOnDescription = true;
     quickPick.busy = true;
-    quickPick.title = 'Select a project to clone';
+    quickPick.title = sshTarget
+        ? `Select a project to clone for ${sshTarget}`
+        : 'Select a project to clone';
     quickPick.placeholder =
         'Enter a Git repository URL or search the Topo Project catalog';
 
@@ -93,10 +101,9 @@ export const promptForRemoteCloneSource = async (
             }
             projectItems = projects.map((project) => ({
                 label: `$(repo) ${project.name}`,
-                description:
-                    project.compatibility === 'error'
-                        ? '$(warning) Could not verify target compatibility'
-                        : undefined,
+                description: project.compatibility
+                    ? compatibilityLabels[project.compatibility]
+                    : undefined,
                 detail: getFirstSentence(project.description),
                 url: `${project.url}#${project.ref}`,
             }));
