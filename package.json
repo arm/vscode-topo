@@ -15,6 +15,7 @@
         "Other"
     ],
     "activationEvents": [
+        "onCommand:topo.getSelectedTarget",
         "onUri"
     ],
     "main": "./dist/extension.js",

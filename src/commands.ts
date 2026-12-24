@@ -69,6 +69,9 @@ export function register(handlers: CommandHandlers): vscode.Disposable {
         vscode.commands.registerCommand(commandIds.selectTarget, () =>
             handlers.targetController.selectCommandHandler(),
         ),
+        vscode.commands.registerCommand(commandIds.getSelectedTarget, () =>
+            handlers.targetController.getSelectedTargetCommandHandler(),
+        ),
         vscode.commands.registerCommand(commandIds.resetExtensionData, () =>
             handlers.targetController.resetExtensionDataCommandHandler(),
         ),

@@ -7,6 +7,7 @@ import { defaultSshConfigPath, getHosts } from '../util/ssh';
 import * as vscode from 'vscode';
 import { TopoCli } from '../services/topoCli';
 import { HealthReport, TargetDescription } from '../services/topoCliSchema';
+import { assertTargetSelected } from '../util/assertTargetReady';
 import { getTargetHealth, type TargetHealth } from '../util/healthReport';
 import { errored, Loadable, loaded, loading } from '../util/loadable';
 import { LatestAbortableWork } from '../util/latestAbortableWork';
@@ -182,6 +183,12 @@ export class TargetController {
 
     public async selectCommandHandler(): Promise<void> {
         await this.promptAndSelectTarget();
+    }
+
+    public getSelectedTargetCommandHandler(): string {
+        const target = this.model.selected;
+        assertTargetSelected(target);
+        return target;
     }
 
     public async clearSelectionCommandHandler(): Promise<void> {
