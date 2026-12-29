@@ -676,7 +676,7 @@
         "@types/lodash.debounce": "^4.0.9",
         "@types/node": "^22.20.8",
         "@types/vscode": "^1.101.0",
-        "@typescript-eslint/eslint-plugin": "^8.76.0",
+        "@typescript-eslint/eslint-plugin": "^8.77.0",
         "@vitest/coverage-v8": "^5.1.2",
         "@vscode/vsce": "^4.1.0",
         "eslint": "^10.17.0",
