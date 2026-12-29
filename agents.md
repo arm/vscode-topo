@@ -1,6 +1,8 @@
 ## Project Architecture
 
-For changes involving command routing, actions, controllers, models, or views, read [docs/architecture.md](docs/architecture.md) before editing. Follow its MVC boundaries unless the existing code clearly requires a narrower local pattern.
+Read [docs/architecture.md](docs/architecture.md) before changing the extension's components or how they interact. Follow the documented dependency boundaries.
+
+Do not suppress or weaken ESLint or TypeScript checks to make an implementation pass. If a change requires a different architectural boundary, explain why and propose the change explicitly.
 
 ## Coding Conventions
 
