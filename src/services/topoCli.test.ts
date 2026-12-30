@@ -146,6 +146,10 @@ describe('TopoCli', () => {
     });
 
     it('listProjects trims surrounding whitespace from project fields', async () => {
+        const requirement = {
+            condition: '{{ "sve" in target.cpu[0].features }}',
+            compatibility: 'unsupported',
+        };
         execFileMock.mockResolvedValue({
             stdout: JSON.stringify([
                 {
@@ -153,7 +157,10 @@ describe('TopoCli', () => {
                     url: 'https://example.com/project',
                     description: 'Project description',
                     ref: ' main ',
-                    compatibility: ' supported ',
+                    compatibility: ' unsupported ',
+                    checked_requirements: [
+                        { ...requirement, description: ' SVE support ' },
+                    ],
                 },
             ]),
             stderr: '',
@@ -164,7 +171,10 @@ describe('TopoCli', () => {
         expect(project).toMatchObject({
             name: 'project',
             ref: 'main',
-            compatibility: 'supported',
+            compatibility: 'unsupported',
+            checked_requirements: [
+                { ...requirement, description: 'SVE support' },
+            ],
         });
     });
 

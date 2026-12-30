@@ -17,12 +17,20 @@ const projectCompatibilitySchema = trimmed(
     enums(['supported', 'unsupported', 'error']),
 );
 
+const checkedRequirementSchema = type({
+    condition: trimmedStringSchema,
+    description: optional(trimmedStringSchema),
+    compatibility: projectCompatibilitySchema,
+    error: optional(trimmedStringSchema),
+});
+
 export const projectSchema = type({
     name: trimmedStringSchema,
     description: trimmedStringSchema,
     url: trimmedStringSchema,
     ref: trimmedStringSchema,
     compatibility: optional(projectCompatibilitySchema),
+    checked_requirements: optional(array(checkedRequirementSchema)),
 });
 
 export type ProjectDescription = DeepReadonly<Infer<typeof projectSchema>>;

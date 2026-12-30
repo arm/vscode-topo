@@ -11,6 +11,13 @@ type RemoteProjectQuickPickItem = vscode.QuickPickItem & {
     url: string;
 };
 
+const compatibilityLabels = {
+    supported: '$(check) Supported',
+    unsupported: '$(circle-slash) Unsupported',
+    error: '$(warning) Check failed',
+};
+const infoIcon = new vscode.ThemeIcon('info');
+
 const open = 'Open';
 const openNewWindow = 'Open in New Window';
 const addToWorkspace = 'Add to Workspace';
@@ -31,6 +38,24 @@ export const getFirstSentence = (text: string): string => {
     const trimmed = text.trim();
     const match = trimmed.match(/^.*?[.!?](?=\s|$)/);
     return (match ? match[0] : trimmed).trim();
+};
+
+const getCompatibilityButtons = (
+    project: ProjectDescription,
+): vscode.QuickInputButton[] | undefined => {
+    const issues: string[] = [];
+    for (const check of project.checked_requirements ?? []) {
+        const requirement = check.description || check.condition;
+        if (check.compatibility === 'unsupported') {
+            issues.push(`Unmet requirement — ${requirement}`);
+        } else if (check.compatibility === 'error') {
+            const reason = check.error ? ` (${check.error})` : '';
+            issues.push(`Check failed — ${requirement}${reason}`);
+        }
+    }
+    return issues.length
+        ? [{ iconPath: infoIcon, tooltip: issues.join('\n') }]
+        : undefined;
 };
 
 const listProjects = async (
@@ -76,7 +101,9 @@ export const promptForRemoteCloneSource = async (
         vscode.window.createQuickPick<RemoteProjectQuickPickItem>();
     quickPick.matchOnDescription = true;
     quickPick.busy = true;
-    quickPick.title = 'Select a project to clone';
+    quickPick.title = sshTarget
+        ? `Select a project to clone for ${sshTarget}`
+        : 'Select a project to clone';
     quickPick.placeholder =
         'Enter a Git repository URL or search the Topo Project catalog';
 
@@ -93,11 +120,11 @@ export const promptForRemoteCloneSource = async (
             }
             projectItems = projects.map((project) => ({
                 label: `$(repo) ${project.name}`,
-                description:
-                    project.compatibility === 'error'
-                        ? '$(warning) Could not verify target compatibility'
-                        : undefined,
+                description: project.compatibility
+                    ? compatibilityLabels[project.compatibility]
+                    : undefined,
                 detail: getFirstSentence(project.description),
+                buttons: getCompatibilityButtons(project),
                 url: `${project.url}#${project.ref}`,
             }));
             if (open) {
