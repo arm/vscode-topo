@@ -149,10 +149,13 @@ Add a Topo task to `.vscode/tasks.json` by specifying a Topo command and its arg
 ```
 
 The extension runs `topo <command> <args>` using its bundled Topo CLI. Custom
-tasks ignore the selection in the **Target** view. Include `--target` in
-`args` to specify a target for a task. Set
-`options.cwd` when the command needs to run from a particular directory;
-otherwise it runs from the task's workspace folder. Use `options.env` to add
+tasks ignore the selection in the **Target** view by default. To use the
+selected target, replace `topo.local` in the examples above with
+`${command:topo.getSelectedTarget}`. A task that uses this variable won't
+start if no target is selected.
+
+Set `options.cwd` when the command needs to run from a particular directory.
+Otherwise it runs from the task's workspace folder. Use `options.env` to add
 string-valued environment variables to the command's inherited environment.
 Supported commands are `clone`, `configure`, `deploy`, `health`, `install`,
 `logs`, `projects`, `ps`, `setup-keys`, and `stop`.

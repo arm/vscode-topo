@@ -207,6 +207,17 @@ describe('commands', () => {
             ).toHaveBeenCalledWith();
         });
 
+        it('returns the selected target', async () => {
+            handlers.targetController.getSelectedTargetCommandHandler.mockReturnValueOnce(
+                'user@board',
+            );
+            commands.register(handlers);
+
+            const target = await executeCommand(commandIds.getSelectedTarget);
+
+            expect(target).toBe('user@board');
+        });
+
         it('connects via SSH without a tree node argument', async () => {
             commands.register(handlers);
 

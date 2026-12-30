@@ -592,6 +592,27 @@ describe('target addition', () => {
     });
 });
 
+describe('getSelectedTargetCommandHandler', () => {
+    it('returns the current selection without waiting for target health', () => {
+        const model = new TargetModel();
+        const { controller } = createController(model, mockTargetStore());
+        model.setSelected(target);
+
+        expect(controller.getSelectedTargetCommandHandler()).toBe(target);
+    });
+
+    it('throws when no target is selected', () => {
+        const { controller } = createController(
+            new TargetModel(),
+            mockTargetStore(),
+        );
+
+        expect(() => controller.getSelectedTargetCommandHandler()).toThrow(
+            'No target selected',
+        );
+    });
+});
+
 describe('target selection clearing', () => {
     it('clears the selected target and updates model', async () => {
         const targetStore = mockTargetStore(['user@board'], 'user@board');

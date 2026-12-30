@@ -11,5 +11,5 @@ export async function executeCommand(command: string, ...args: unknown[]) {
 
     const addCall = matching[matching.length - 1];
     const handler = addCall[1] as RegisteredCommandHandler;
-    await Promise.resolve(handler(...args));
+    return handler(...args);
 }
