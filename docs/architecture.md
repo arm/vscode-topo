@@ -4,7 +4,7 @@ As a VS Code extension, interaction enters through [commands](https://code.visua
 
 There are two primary types of command - ones that need to directly update the UI by querying the outside world, and those that are side-effect only that are mostly designed to surface useful operations the user may want to perform in VS Code. The former type of commands are handled by **controllers**, while the latter are handled by **actions**. Shared, multi-step application use cases can be delegated to **operations**. Controllers, actions and operations can call **services** to talk to external systems.
 
-At the top-level of the extension we register these entry points. The command registry routes VS Code command strings to action/controller command handlers. The extension can also invoke command handlers directly when VS Code plumbing is unneeded. For example, we run a periodic refresh of certain target state every few seconds.
+Register all VS Code commands in [`src/commands.ts`](../src/commands.ts). The registry maps command IDs to action and controller handlers. Other components may invoke commands through `vscode.commands.executeCommand`. Scheduled jobs can call handlers directly, as the periodic target health refresh does.
 
 ```mermaid
 flowchart LR
@@ -23,6 +23,7 @@ flowchart LR
 
     controller -->|Mutates| model["Model"]
     model -->|Read by| view["View"]
+    model -->|Read by| action
 
     action --> command["Invoke more<br/>VS Code commands"]
     view --> command
@@ -36,17 +37,21 @@ The important distinction for us is that actions are command handlers that do no
 
 ## Tasks
 
-Tasks are declarative entry points for repeatable operations. They run independently of the command router and must contain the inputs they need rather than relying on transient UI state.
+Tasks are declarative entry points for repeatable operations. They run independently of the command router and must not depend on actions, controllers, models or views.
+
+Tasks must receive their inputs explicitly through the task definition and must not infer missing inputs from current or persisted UI state. Users may explicitly provide dynamic inputs through VS Code variables, including command variables.
 
 ## Operations
 
 Operations coordinate application use cases that are shared by multiple entry points or have enough sequencing to benefit from a dedicated abstraction. They own sequencing, cancellation points, validation and error translation, using utilities for common behaviour and services for external-system access.
 
-Operations do not register commands, directly mutate models or wrap external systems. Model changes remain the responsibility of controllers, and external systems are wrapped by services. Simple behaviour used by only one command should remain in its action rather than being converted into an operation by default.
+Operations must not depend on actions, controllers, models or views. Callers supply any application state an operation needs.
+
+Operations do not register commands or wrap external systems. Simple behaviour used by only one command should generally remain in its action.
 
 ## Services
 
-Services wrap external systems and persistence, such as the Topo CLI. Controllers, actions, operations, and tasks call services; services must not mutate models, render views, or register commands.
+Services wrap external systems such as the Topo CLI and handle persistence. Controllers, actions, operations and tasks can call services. Services must not depend on actions, controllers, models or views. They must not mutate models, render views or register commands.
 
 ## MVC
 
@@ -54,9 +59,7 @@ MVC; model, view controller is a common pattern for UI applications and the appr
 
 ### Models
 
-Models are a representation of the current state of the world. They are simple data containers that emit events when mutated. They are mutated by controllers and read from by views.
-
-Models must only ever be mutated by controllers, never directly by views.
+Models hold state and emit events when that state changes. Only controllers may mutate models. Each controller should have mutable access only to the models it owns.
 
 ### Views
 
